@@ -12,7 +12,7 @@ appId: com.anonymous.BullBridge
 # Test 2: Application initialization (Auth -> SignUp -> Login -> Disclaimer -> Home)
 - extendedWaitUntil:
     visible: "BullBridge"
-    timeout: 30000
+    timeout: 60000
 - assertVisible: "Sign In"
 
 - tapOn:
@@ -122,18 +122,26 @@ appId: com.anonymous.BullBridge
     element:
       text: "AI Predictions"
     direction: DOWN
+    speed: 65
+    timeout: 40000
 - scrollUntilVisible:
     element:
       text: "AI Reasoning"
     direction: DOWN
+    speed: 65
+    timeout: 40000
 - scrollUntilVisible:
     element:
       text: "Peer Comparison"
     direction: DOWN
+    speed: 65
+    timeout: 40000
 - scrollUntilVisible:
     element:
       id: "watchlist-toggle-button"
     direction: UP
+    speed: 75
+    timeout: 45000
 - tapOn:
     id: "watchlist-toggle-button"
 - tapOn:

@@ -158,49 +158,7 @@ jobs:
           ram-size: 2048M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -euo pipefail
-            mkdir -p e2e-artifacts
-            adb shell settings put secure autofill_service null || true
-            adb reverse tcp:8081 tcp:8081
-
-            EXPO_PUBLIC_E2E_MODE=1 nohup npx expo start --port 8081 > e2e-artifacts/metro.log 2>&1 &
-            METRO_PID=$!
-
-            READY=0
-            for i in $(seq 1 45); do
-              if curl -s http://127.0.0.1:8081/status | grep -q "packager-status:running"; then
-                READY=1
-                echo "Metro bundler ready."
-                break
-              fi
-              sleep 2
-            done
-            if [ "$READY" != "1" ]; then
-              echo "::error::Metro bundler failed to start"
-              cat e2e-artifacts/metro.log || true
-              kill $METRO_PID || true
-              exit 1
-            fi
-
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-
-            set +e
-            "$HOME/.maestro/bin/maestro" test .maestro/smoke-flow.yaml --debug-output e2e-artifacts/maestro-debug
-            MAESTRO_RC=$?
-            set -e
-
-            adb logcat -d -t 1000 > e2e-artifacts/logcat.txt || true
-            kill $METRO_PID 2>/dev/null || true
-
-            if grep -qE "FATAL EXCEPTION|AndroidRuntime: FATAL" e2e-artifacts/logcat.txt; then
-              echo "::error::Fatal Android crash detected in logcat!"
-              grep -A 15 -E "FATAL EXCEPTION|AndroidRuntime: FATAL" e2e-artifacts/logcat.txt
-              exit 1
-            fi
-
-            exit $MAESTRO_RC
+          script: bash scripts/ci-android-e2e.sh
 
       - name: Upload Android E2E logs and failure screenshots
         if: always()
@@ -208,6 +166,7 @@ jobs:
         with:
           name: android-e2e-artifacts
           path: e2e-artifacts/
+          include-hidden-files: true
           retention-days: 14
 
   required-gate:
