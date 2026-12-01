@@ -4,6 +4,7 @@ import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../../constants/colors';
 import { useTheme } from '../../theme/ThemeProvider';
+import { IS_E2E_MODE } from '../../services/e2eFixtures';
 
 interface TradingViewWidgetProps {
   ticker: string;
@@ -69,22 +70,28 @@ export function TradingViewWidget({ ticker, width = '100%', height = 300, showEx
   `;
 
   return (
-    <View style={[{ overflow: 'hidden', borderRadius: 12, backgroundColor: theme.background }, { width: width as any, height: height as any }]}>
-      <WebView
-        key={symbol} // Force re-render when ticker changes
-        source={{ html: htmlContent, baseUrl: 'https://www.tradingview.com' }}
-        style={{ flex: 1, backgroundColor: theme.background }}
-        scrollEnabled={false}
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        showsVerticalScrollIndicator={false}
-        startInLoadingState={true}
-        renderLoading={() => (
-          <View style={[StyleSheet.absoluteFillObject, { justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background }]}>
-            <ActivityIndicator size="small" color={theme.primary} />
-          </View>
-        )}
-      />
+    <View testID="tradingview-widget-container" style={[{ overflow: 'hidden', borderRadius: 12, backgroundColor: theme.background }, { width: width as any, height: height as any }]}>
+      {IS_E2E_MODE ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.surface }}>
+          <Text style={{ color: theme.textSecondary, fontSize: 12 }}>{`Chart Ready (${symbol})`}</Text>
+        </View>
+      ) : (
+        <WebView
+          key={symbol} // Force re-render when ticker changes
+          source={{ html: htmlContent, baseUrl: 'https://www.tradingview.com' }}
+          style={{ flex: 1, backgroundColor: theme.background }}
+          scrollEnabled={false}
+          bounces={false}
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={false}
+          startInLoadingState={true}
+          renderLoading={() => (
+            <View style={[StyleSheet.absoluteFillObject, { justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background }]}>
+              <ActivityIndicator size="small" color={theme.primary} />
+            </View>
+          )}
+        />
+      )}
       
       {showExternalLink && (
         <TouchableOpacity 

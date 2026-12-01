@@ -12,8 +12,9 @@
  *  - Full try/catch — any failure returns null silently
  */
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useStockStore } from '../stores/stockStore';
+import { analyzeStock } from '../services/reasoningService';
 import { ReasoningResult } from '../types';
 
 export function useReasoning() {
@@ -78,8 +79,6 @@ export function useReasoning() {
           : null;
         const candleCopy = JSON.parse(JSON.stringify(candles));
 
-        // Lazy import to avoid blocking initial bundle load
-        const { analyzeStock } = await import('../services/reasoningService');
         const result = await analyzeStock(stockCopy, predictionsCopy, candleCopy);
 
         // Only apply result if this is still the current generation AND mounted

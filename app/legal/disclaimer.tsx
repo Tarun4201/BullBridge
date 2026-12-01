@@ -38,12 +38,12 @@ export default function SebiDisclaimerScreen() {
 
         <Text style={styles.sectionTitle}>No Recommendations</Text>
         <Text style={styles.paragraph}>
-          The symbols "BULLISH" and "BEARISH" used in the app are model outputs and should NOT be considered as "Buy" or "Sell" recommendations. Users are advised to consult with a certified financial planner before making any investment decisions.
+          The symbols &quot;BULLISH&quot; and &quot;BEARISH&quot; used in the app are model outputs and should NOT be considered as &quot;Buy&quot; or &quot;Sell&quot; recommendations. Users are advised to consult with a certified financial planner before making any investment decisions.
         </Text>
 
         <Text style={styles.sectionTitle}>Data Lag</Text>
         <Text style={styles.paragraph}>
-          Live data is subject to a 15-minute delay from the exchange (NSE/BSE) as per Yahoo Finance's free data policy. We are not liable for any losses due to data latency.
+          Live data is subject to a 15-minute delay from the exchange (NSE/BSE) as per Yahoo Finance&apos;s free data policy. We are not liable for any losses due to data latency.
         </Text>
 
         <Text style={styles.sectionTitle}>Past Performance</Text>

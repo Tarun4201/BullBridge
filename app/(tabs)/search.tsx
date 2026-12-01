@@ -48,6 +48,7 @@ export default function SearchScreen() {
         layout={Layout.springify()}
       >
         <TouchableOpacity
+          testID={`search-result-${item.ticker}`}
           style={styles.stockItem}
           onPress={() => handleStockPress(item.ticker)}
           activeOpacity={0.7}
@@ -80,6 +81,7 @@ export default function SearchScreen() {
         <View style={styles.searchInputContainer}>
           <Ionicons name="search" size={20} color={theme.textMuted} />
           <TextInput
+            testID="search-input"
             style={styles.searchInput}
             placeholder="Search NSE/BSE stocks..."
             placeholderTextColor={theme.textMuted}
@@ -111,7 +113,7 @@ export default function SearchScreen() {
             !isLoadingSearch ? (
               <Animated.View entering={FadeInDown} style={styles.emptyState}>
                 <Ionicons name="search-outline" size={48} color={theme.textMuted} />
-                <Text style={styles.emptyText}>No stocks found for "{searchQuery}"</Text>
+                <Text style={styles.emptyText}>No stocks found for &quot;{searchQuery}&quot;</Text>
               </Animated.View>
             ) : null
           }

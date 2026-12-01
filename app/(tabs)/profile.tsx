@@ -144,6 +144,7 @@ export default function ProfileScreen() {
             {section.items.map((item, idx) => (
               <TouchableOpacity
                 key={item.label}
+                testID={`profile-menu-${item.label}`}
                 style={[styles.menuItem, idx < section.items.length - 1 && styles.menuItemBorder]}
                 activeOpacity={0.7}
                 onPress={item.onPress}

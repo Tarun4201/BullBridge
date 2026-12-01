@@ -96,15 +96,47 @@ If you are new to open source or this codebase:
 
 ---
 
-## 6. Submitting a Pull Request
+## 6. Submitting a Pull Request & Mandatory CI/CD Workflow
 
-Before pushing your branch:
-1. Run TypeScript check:
+Every change to `main` must go through a Pull Request. Direct pushes, force pushes, and branch deletions on `main` are blocked by GitHub branch protection.
+
+### Local Checks Before Pushing
+1. Run all static quality and unit/integration checks locally:
    ```bash
-   npx tsc --noEmit
+   npm run typecheck
+   npm run lint
+   npm run test:coverage
+   npx expo install --check
    ```
 2. Test your changes on **Android** (Emulator or Expo Go) in **both Dark and Light themes** if touching UI.
 3. Keep your diff focused strictly on the linked issue's **Owned Files**.
 4. Open a PR against `Tarun4201/BullBridge:main`, fill out the Pull Request template completely, include `Closes #<issue-number>`, and attach **before/after screenshots** for UI changes.
+
+### What Happens When You Open a PR
+GitHub Actions automatically runs **BullBridge CI** (`.github/workflows/ci.yml`) and **Repository Safety & Hygiene** (`.github/workflows/repo-safety.yml`) — no repository secrets are required, so PRs from forks run the full pipeline:
+1. **`quality-checks`**: `npm ci`, `expo install --check`, `expo-doctor`, `npm run typecheck`, `npm run lint`.
+2. **`unit-integration-tests`**: Jest + `jest-expo` + React Native Testing Library tests with coverage thresholds (`coverage/` uploaded as `test-coverage-report`).
+3. **`android-build-and-emulator`**: `expo prebuild --platform android`, `./gradlew assembleDebug`, Android emulator boot, APK installation, `.maestro/smoke-flow.yaml` runtime smoke tests, and `adb logcat` crash detection (`android-e2e-artifacts` uploaded for debugging).
+4. **`required-gate` (`BullBridge CI / required-gate`)**: Fails if any required job fails, is cancelled, or is skipped.
+
+### Debugging CI Failures
+- **Test / Coverage failures**: Run `npm run test:coverage` locally or download the `test-coverage-report` artifact from the GitHub Actions run summary.
+- **Android Build / Emulator failures**: Download `android-e2e-artifacts` from the failed workflow run to inspect `metro.log`, `logcat.txt`, and `maestro-debug/` failure screenshots.
+- **Running Maestro locally**:
+  ```bash
+  EXPO_PUBLIC_E2E_MODE=1 npx expo prebuild --platform android --no-install
+  cd android && EXPO_PUBLIC_E2E_MODE=1 ./gradlew assembleDebug --no-daemon && cd ..
+  adb reverse tcp:8081 tcp:8081
+  EXPO_PUBLIC_E2E_MODE=1 npx expo start --port 8081
+  adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+  maestro test .maestro/smoke-flow.yaml
+  ```
+  *(Note: `EXPO_PUBLIC_E2E_MODE=1` enables isolated test fixtures in `services/e2eFixtures.ts` for deterministic emulator runs and is never enabled by default.)*
+
+### Review, Approval & Squash Merging
+- **Human Review Required**: Passing CI is necessary but does **not** replace human review.
+- **Independent Approval**: Main branch protection requires at least **1 approving review from someone other than the PR author** (GitHub does not permit PR authors to approve their own PRs — when the repository owner opens a PR, an independent collaborator review is required).
+- **Strict Merge Rules**: Stale approvals are dismissed on new commits, all review threads must be resolved, the PR branch must be up to date with `main`, linear history is enforced, and only **manual squash merging** is enabled.
+- **Post-Merge Verification**: Every squash-merged commit on `main` re-runs `BullBridge CI` automatically. No automatic APK/AAB release or Play Store publishing is enabled.
 
 Thank you for helping build BullBridge!

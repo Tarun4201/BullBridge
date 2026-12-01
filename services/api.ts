@@ -7,6 +7,16 @@ import { Stock, MarketIndex, StockQuote, NewsArticle, StockPredictions, CandleDa
 import { API_BASE_URL, checkBackendHealth } from './apiHealth';
 import { NIFTY_500_SYMBOLS } from '../constants/nseSymbols';
 import { MOCK_INDICES } from '../constants/mockMarketData';
+import {
+  E2E_ACTIVE,
+  E2E_CANDLES,
+  E2E_GAINERS,
+  E2E_INDICES,
+  E2E_LOSERS,
+  E2E_NEWS,
+  E2E_STOCKS,
+  IS_E2E_MODE,
+} from './e2eFixtures';
 
 /**
  * Stable Fallback Fetcher — Ensures data loads even if v7 is blocked
@@ -308,6 +318,9 @@ async function getTopMarketQuotes(): Promise<Partial<Stock>[]> {
 export const StockAPI = {
   /** Get trending NSE stocks */
   async getAll(): Promise<Stock[]> {
+    if (IS_E2E_MODE) {
+      return Object.values(E2E_STOCKS).filter((s) => !s.ticker.startsWith('^'));
+    }
     const trending = NIFTY_500_SYMBOLS.slice(0, 10);
     const quotes = await fetchYahooQuotes(trending);
     return quotes as Stock[];
@@ -315,6 +328,9 @@ export const StockAPI = {
 
   /** Get a single stock by ticker (with live price) */
   async getByTicker(ticker: string): Promise<Stock | undefined> {
+    if (IS_E2E_MODE) {
+      return E2E_STOCKS[ticker];
+    }
     const quote = await fetchYahooQuote(ticker);
     return quote ? (quote as Stock) : undefined;
   },
@@ -325,6 +341,14 @@ export const StockAPI = {
    */
   async search(query: string): Promise<Stock[]> {
     if (!query || query.trim().length < 1) return [];
+    if (IS_E2E_MODE) {
+      const q = query.trim().toLowerCase();
+      return Object.values(E2E_STOCKS).filter(
+        (s) =>
+          !s.ticker.startsWith('^') &&
+          (s.ticker.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
+      );
+    }
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 5000);
@@ -360,6 +384,9 @@ export const StockAPI = {
 
   /** Get OHLCV candle data for a ticker */
   async getCandleData(ticker: string, days: number = 90): Promise<CandleData[]> {
+    if (IS_E2E_MODE) {
+      return E2E_STOCKS[ticker] ? E2E_CANDLES : [];
+    }
     try {
       // Benchmarks (^NSEI, etc.) often fail on small intraday ranges. 
       // Force stable parameters for indices.
@@ -410,6 +437,7 @@ export const StockAPI = {
 export const MarketAPI = {
   /** Live NSE/BSE indices */
   async getIndices(): Promise<MarketIndex[]> {
+    if (IS_E2E_MODE) return E2E_INDICES;
     const targets = [
       { ticker: '^NSEI', name: 'NIFTY 50' },
       { ticker: '^BSESN', name: 'SENSEX' },
@@ -446,6 +474,7 @@ export const MarketAPI = {
    * Top 10 Gainers — Professional Screener (analyzes 3000+ stocks)
    */
   async getTopGainers(): Promise<StockQuote[]> {
+    if (IS_E2E_MODE) return E2E_GAINERS;
     const results = await fetchMarketScreener('day_gainers');
     if (results.length > 0) return results.slice(0, 10) as StockQuote[];
     
@@ -461,6 +490,7 @@ export const MarketAPI = {
    * Top 10 Losers — Professional Screener (analyzes 3000+ stocks)
    */
   async getTopLosers(): Promise<StockQuote[]> {
+    if (IS_E2E_MODE) return E2E_LOSERS;
     const results = await fetchMarketScreener('day_losers');
     if (results.length > 0) return results.slice(0, 10) as StockQuote[];
 
@@ -475,6 +505,7 @@ export const MarketAPI = {
    * Top 10 Active — Professional Screener (analyzes 3000+ stocks)
    */
   async getMostActive(): Promise<StockQuote[]> {
+    if (IS_E2E_MODE) return E2E_ACTIVE;
     const results = await fetchMarketScreener('most_actives');
     if (results.length > 0) return results.slice(0, 10) as StockQuote[];
 
@@ -513,6 +544,7 @@ export const PredictionAPI = {
 export const NewsAPI = {
   /** Latest Indian market news from Yahoo Finance search with strict filtering */
   async getLatest(limit: number = 10): Promise<NewsArticle[]> {
+    if (IS_E2E_MODE) return E2E_NEWS.slice(0, limit);
     try {
       const res = await fetch(
         `https://query2.finance.yahoo.com/v1/finance/search?q=Indian+Stock+Market+NSE+BSE+Nifty+Sensex+Equity&newsCount=30&quotesCount=0`
@@ -550,6 +582,7 @@ export const NewsAPI = {
 
   /** Stock-specific news from backend, falls back to Yahoo search */
   async getByTicker(ticker: string): Promise<NewsArticle[]> {
+    if (IS_E2E_MODE) return E2E_NEWS;
     const health = await checkBackendHealth();
     if (health.status === 'ok') {
       try {

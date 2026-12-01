@@ -137,11 +137,12 @@ export default function StockDetailScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Header Bar */}
         <View style={styles.headerBar}>
-          <PressableScale onPress={() => router.back()} style={styles.backBtn}>
+          <PressableScale testID="stock-back-button" onPress={() => router.back()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color={theme.textPrimary} />
           </PressableScale>
           <Text style={styles.headerTicker}>{currentStock.ticker.replace('.NS', '')}</Text>
           <PressableScale
+            testID="watchlist-toggle-button"
             style={styles.watchlistBtn}
             onPress={() => ticker && toggleWatchlist(ticker)}
           >
@@ -192,6 +193,7 @@ export default function StockDetailScreen() {
             {TIME_FRAMES.map((tf) => (
               <PressableScale
                 key={tf}
+                testID={`timeframe-${tf}`}
                 style={[styles.timeFrameBtn, selectedTimeFrame === tf && styles.timeFrameBtnActive]}
                 onPress={() => setSelectedTimeFrame(tf)}
               >
