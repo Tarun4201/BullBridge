@@ -1,104 +1,422 @@
----
+# BullBridge
 
-## 📈 BullBridge
-
-**BullBridge** is an AI-powered stock intelligence and portfolio management mobile application built for modern investors. By bridging the gap between traditional market metrics and advanced artificial intelligence, BullBridge delivers a premium, secure, and intuitive trading experience. 
-
-Built beautifully with **React Native (Expo)**, it features interactive TradingView charts, real-time market data indicators, machine-learning powered stock predictions, and seamless OAuth authentication.
+**BullBridge** is an open-source, AI-assisted Indian stock market intelligence and portfolio analytics mobile application built with **React Native**, **Expo (SDK 55)**, **Expo Router**, and **TypeScript**. Designed primarily for Android with cross-platform support for iOS and Web, BullBridge combines live NSE/BSE market tracking, interactive TradingView charting, multi-model directional forecasts, and structured multi-factor technical reasoning in a clean Dark/Light themed interface.
 
 ---
 
-## ✨ Features
+## Table of Contents
 
-- 🧠 **AI Predictions**: Integrated machine-learning insights (LSTM, XGBoost, and Ensemble models) offering T+1 day target prices and sentiment analysis.
-- 📊 **Real-Time Market Tracking**: Live updates for primary indices (Nifty 50, Sensex, Bank Nifty) powered by seamless TradingView continuous future integration.
-- 🔐 **Secure Authentication**: Includes robust local session persistence and integrated Google OAuth login configured for Expo's web browsers.
-- 📱 **Premium UI/UX**: Features a highly interactive dark-themed interface, fluid native marquee animations (powered by Reanimated), and glassmorphism styling.
-- 📰 **Market Sentiment & News**: Built-in news aggregation assigning bullish and bearish sentiment tags intelligently.
-- 🔍 **Detailed Stock Analytics**: Dive deep into any Indian stock with dynamic UI views highlighting Pros/Cons, Peer Comparisons, and Financial statements.
-
-## 🛠 Tech Stack
-
-- **Framework**: [React Native](https://reactnative.dev/) & [Expo SDK 55](https://expo.dev/)
-- **Navigation**: [Expo Router](https://docs.expo.dev/routing/introduction/)
-- **State Management**: [Zustand](https://github.com/pmndrs/zustand) with Persistent Async Storage 
-- **Animations**: [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/)
-- **Charting**: Integrated [TradingView](https://www.tradingview.com/) widget architecture
-- **Styling**: Context-aware dynamic Theme Provider with structured typography and sizing variables
+1. [Project Overview](#project-overview)
+2. [Features](#features)
+3. [Architecture and Data Flow](#architecture-and-data-flow)
+4. [Technology Stack](#technology-stack)
+5. [Project Structure](#project-structure)
+6. [Prerequisites](#prerequisites)
+7. [Android Studio Setup (macOS)](#android-studio-setup-macos)
+8. [Android Studio Setup (Windows)](#android-studio-setup-windows)
+9. [Installation and Running the App](#installation-and-running-the-app)
+10. [Troubleshooting Android Builds](#troubleshooting-android-builds)
+11. [Contributing and Open-Source Governance](#contributing-and-open-source-governance)
+12. [License and Regulatory Disclaimer](#license-and-regulatory-disclaimer)
 
 ---
 
-## 🚀 Getting Started
+## Project Overview
 
-### Prerequisites
+BullBridge bridges traditional Indian equity market metrics with machine-learning-inspired analytical tooling for educational exploration:
 
-*   **Node.js**: Version 20 or higher.
-*   **npm or yarn**: To manage dependencies.
-*   **Android Studio / Xcode**: For running on emulators (optional).
-*   **Expo Go App**: Download from the App Store or Google Play Store (recommended for quick viewing).
+- **Target Markets**: Indian equities listed on the National Stock Exchange (`.NS`) and Bombay Stock Exchange (`.BO`), along with major benchmark indices (`NIFTY 50`, `SENSEX`, and `NIFTY Bank`).
+- **Dual-Mode Data Pipeline**: Fetches live quotes, OHLCV candles, screeners, and news directly from public Yahoo Finance endpoints with automatic fallback support and optional integration with a companion FastAPI ML backend.
+- **Educational Compliance Boundary**: Model outputs strictly express directional bias (`BULLISH` / `BEARISH`) and educational risk context rather than actionable brokerage execution.
 
-### Installation
+---
 
-1.  **Clone the repository**
-    ```bash
-    git clone https://github.com/your-username/bullbridge.git
-    cd bullbridge
-    ```
+## Features
 
-2.  **Install dependencies**
-    ```bash
-    npm install
-    ```
+- **Home Market Dashboard (`app/(tabs)/index.tsx`)**
+  - Animated index ticker bar (`NIFTY 50`, `SENSEX`, `NIFTY Bank`) built with React Native Reanimated.
+  - Interactive 30-day SVG trend chart (`SimpleLineChart`) toggling between `NIFTY 50` and `BANK NIFTY`.
+  - Market news carousel (`NewsCarousel`) filtered for Indian equity market relevance.
+  - Live Market Trends tabs for Top Gainers, Top Losers, and Most Active NSE/BSE stocks with pull-to-refresh and 60-second refresh intervals.
+  - Quick Market Basics reference cards and AI model overview.
 
-### 📱 How to View the App
+- **Comprehensive Stock Search (`app/(tabs)/search.tsx`)**
+  - Debounced auto-suggest search across NSE (`.NS`) and BSE (`.BO`) equities.
+  - Persistent recent search chips and trending stock discovery.
 
-There are three main ways to view and interact with **BullBridge**:
+- **Watchlist (`app/(tabs)/watchlist.tsx`)**
+  - Save and monitor selected Indian stocks with live price updates on screen focus.
 
-#### 1. Using Expo Go (Simplest & Recommended)
-This is the fastest way to see the app on your own physical phone without needing a full development environment.
-1.  Ensure your phone and computer are on the **same Wi-Fi network**.
-2.  Start the development server:
-    ```bash
-    npx expo start
-    ```
-3.  A **QR Code** will appear in your terminal.
-4.  Open the **Expo Go** app on your phone and scan the QR code.
-5.  Wait a moment for the JavaScript bundle to load, and you're in!
+- **Detailed Stock Analytics (`app/stock/[ticker].tsx`)**
+  - Embedded interactive candlestick chart via `TradingViewWidget` (WebView) for equities and `SimpleLineChart` for indices, with timeframe selection (`1D`, `1W`, `1M`, `3M`, `6M`, `1Y`, `5Y`).
+  - Fundamental metrics grid: Open, Previous Close, Day Range, 52-Week Range, Market Cap, P/E Ratio, P/B Ratio, EPS, Volume, and Dividend Yield.
+  - **AI Predictions Panel**: T+1 directional outlook (`BULLISH` / `BEARISH`), target price, confidence bar, historical accuracy, and factor tags across three models (`LSTM`, `XGBoost`, and `Ensemble`).
+  - **Multi-Factor AI Reasoning Panel (`components/reasoning/ReasoningPanel.tsx`)**: Isolated via `ReasoningErrorBoundary` and `useReasoning`, evaluating Price Trend, Volatility, Recent Movement, AI Prediction Consensus, and Valuation with timeout protection.
+  - Company Profile (About & History), Pros & Cons breakdown, Sector Peer Comparison table, Yearly Profit & Loss table, Shareholding Pattern breakdown, and Stock-Specific News.
 
-#### 2. Using an Emulator (Android/iOS)
-If you have **Android Studio** or **Xcode** installed:
-1.  Start the development server:
-    ```bash
-    npx expo start
-    ```
-2.  Press **`a`** to open the Android Emulator.
-3.  Press **`i`** to open the iOS Simulator (Mac only).
+- **Authentication, Profile & Legal (`app/(auth)/`, `app/(tabs)/profile.tsx`, `app/legal/`)**
+  - Email/Password sign-up and sign-in, plus Google OAuth flow (`expo-auth-session` + `expo-web-browser`).
+  - Dynamic Dark and Light theme switching (`ThemeProvider`), experience level selection (`Beginner`, `Intermediate`, `Advanced`), and sector interest preferences.
+  - First-launch Risk Disclaimer modal (`DisclaimerModal`) and dedicated Privacy Policy, Terms of Service, and SEBI Disclaimer screens.
 
-#### 3. Development Build
-For deep native testing, you can trigger a local build:
-```bash
-npm run android
-# OR
-npm run ios
+---
+
+## Architecture and Data Flow
+
+- **Routing**: File-based navigation using **Expo Router** (`app/_layout.tsx` -> `(auth)`, `(tabs)`, `stock/[ticker]`, `legal/*`).
+- **State Management**: **Zustand** stores (`authStore.ts`, `stockStore.ts`, `watchlistStore.ts`) with `AsyncStorage` persistence for user sessions, cached market snapshots, and recent searches.
+- **API & Health Layer (`services/api.ts`, `services/apiHealth.ts`)**:
+  - Queries Yahoo Finance `v7/finance/quote`, `v8/finance/chart`, `v1/finance/screener`, and `v1/finance/search` endpoints with `AbortController` timeouts, staggered batching, and 60-second in-memory caching across `NIFTY_500_SYMBOLS`.
+  - Probes an optional FastAPI backend (`/api/health`) with a 30-second cached health check (`checkBackendHealth`). When healthy, `PredictionAPI`, `NewsAPI.getByTicker`, and `ReasoningService` query the backend; when unreachable, the app falls back transparently to local Yahoo Finance data and client-side computation (`utils/predictionGenerator.ts`, `services/reasoningService.ts`).
+
+---
+
+## Technology Stack
+
+| Layer | Technology | Version |
+| :--- | :--- | :--- |
+| Framework | React Native / Expo | `0.83.4` / `~55.0.32` |
+| UI Runtime | React | `19.2.4` |
+| Navigation | Expo Router | `~55.0.10` |
+| Language | TypeScript (strict mode) | `~5.9.2` |
+| State Management | Zustand + AsyncStorage | `^5.1.0` / `2.2.0` |
+| Animations & Gestures | Reanimated / Gesture Handler | `4.2.1` / `~2.30.0` |
+| Charting | React Native WebView / React Native SVG | `13.16.0` / `15.15.3` |
+| Auth & Browser | `expo-auth-session` / `expo-web-browser` | `~55.0.12` |
+| Icons & Gradients | `@expo/vector-icons` / `expo-linear-gradient` | `^15.0.2` / `~55.0.11` |
+
+---
+
+## Project Structure
+
+```text
+BullBridge/
+├── .github/                  # Issue forms, PR template, CODEOWNERS, Dependabot, safety workflows
+├── app/                      # Expo Router screens and layouts
+│   ├── (auth)/               # Login and Sign Up screens
+│   ├── (tabs)/               # Bottom tabs: Home, Search, Watchlist, Notifications, Profile
+│   ├── legal/                # SEBI Disclaimer, Privacy Policy, Terms of Service
+│   ├── stock/[ticker].tsx    # Stock detail analytics screen
+│   ├── _layout.tsx           # Root stack navigator and disclaimer gate
+│   └── index.tsx             # Auth-based entry redirect
+├── assets/                   # App icons, Android adaptive icons, splash assets
+├── components/
+│   ├── charts/               # SimpleLineChart (SVG) and TradingViewWidget (WebView)
+│   ├── reasoning/            # Collapsible ReasoningPanel UI
+│   └── ui/                   # DisclaimerModal, NewsCarousel, PressableScale, Skeleton
+├── constants/                # Theme colors, typography/spacing tokens, NSE symbols, mock baseline
+├── hooks/                    # useReasoning hook
+├── services/                 # Market data API, backend health check, reasoning engine
+├── stores/                   # Zustand stores (auth, stock, watchlist)
+├── theme/                    # Light/Dark ThemeProvider
+├── types/                    # Shared TypeScript interfaces
+├── utils/                    # Prediction generator, stock insights, permission handler
+├── app.json                  # Expo app configuration
+├── package.json              # Scripts and dependencies
+├── tsconfig.json             # TypeScript strict configuration
+├── CONTRIBUTING.md           # Contributor workflow and guidelines
+├── CODE_OF_CONDUCT.md        # Community standards
+├── DISCLAIMER.md             # Financial & SEBI compliance notice
+├── SECURITY.md               # Vulnerability reporting & security standards
+└── LICENSE                   # MIT License
 ```
 
 ---
 
-## 📁 Project Structure
+## Prerequisites
 
-- `/app` - Contains all Expo Router screens (`(tabs)`, `(auth)`, `stock/[ticker].tsx`)
-- `/components` - Reusable UI components including the TradingView core widgets
-- `/constants` - Theme colors, gradients, layout spacing, and mock data frameworks
-- `/stores` - Zustand global state managers (Auth, Stock context, Watchlist, etc.)
-- `/types` - Strong TypeScript interfaces governing AI endpoints and market indices schemas
+Before setting up Android Studio, ensure the following tools are installed:
+
+- **Git**
+- **Node.js** `20.x` LTS or newer (and `npm`)
+- **Java Development Kit (JDK) 17** (required by Android Gradle / React Native 0.83)
+- **Android Studio** (for Android SDK, Platform Tools, and Android Emulator)
+- Optional: **Expo Go** on a physical Android device for rapid JS-only testing
+
+---
+
+## Android Studio Setup (macOS)
+
+### 1. Install Homebrew, Node.js, JDK 17, and Watchman
+
+```bash
+# Install Node.js 20+ and Watchman
+brew install node@20 watchman
+
+# Install JDK 17 (if not using Android Studio's bundled JBR)
+brew install --cask temurin@17
+```
+
+Verify installations:
+
+```bash
+node -v
+npm -v
+java -version
+```
+
+### 2. Install Android Studio and SDK Components
+
+1. Download and install [Android Studio](https://developer.android.com/studio) (or via Homebrew: `brew install --cask android-studio`).
+2. Open **Android Studio** and complete the first-time setup wizard.
+3. Open **Settings** (`Cmd + ,`) -> **Languages & Frameworks** -> **Android SDK**:
+   - Under **SDK Platforms**, check **Android 15.0 (API 35)** (and optionally **Android 14.0 (API 34)**).
+   - Under **SDK Tools**, check:
+     - **Android SDK Build-Tools**
+     - **Android SDK Command-line Tools (latest)**
+     - **Android Emulator**
+     - **Android SDK Platform-Tools**
+   - Click **Apply** and accept all licenses to install.
+
+### 3. Configure Environment Variables (`~/.zshrc`)
+
+Add the Android SDK and Java paths to `~/.zshrc`:
+
+```bash
+cat << 'EOF' >> ~/.zshrc
+
+# Android Studio & SDK
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$PATH:$ANDROID_HOME/emulator"
+export PATH="$PATH:$ANDROID_HOME/platform-tools"
+export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin"
+
+# JDK 17 (if using Temurin 17; or point to Android Studio JBR)
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+EOF
+
+source ~/.zshrc
+```
+
+Verify `adb` and `emulator`:
+
+```bash
+echo $ANDROID_HOME
+adb --version
+emulator -list-avds
+```
+
+### 4. Create and Launch an Android Virtual Device (AVD)
+
+Via **Android Studio UI**:
+- Open **Device Manager** -> **Create Virtual Device** -> select **Pixel 7** (or **Pixel 8**) -> select a system image (API 35, `arm64-v8a` on Apple Silicon or `x86_64` on Intel) -> **Finish**.
+
+Via **CLI**:
+
+```bash
+# Accept Android SDK licenses
+yes | sdkmanager --licenses
+
+# Download system image (Apple Silicon arm64-v8a; replace with x86_64 on Intel Macs)
+sdkmanager "system-images;android-35;google_apis;arm64-v8a"
+
+# Create AVD
+avdmanager create avd -n Pixel_7_API_35 -k "system-images;android-35;google_apis;arm64-v8a" -d "pixel_7"
+
+# Start the emulator
+emulator -avd Pixel_7_API_35
+```
 
 ---
 
-## 📜 License & Disclaimers
+## Android Studio Setup (Windows)
 
-**BullBridge** was developed primarily as a Hackathon architecture. 
+### 1. Install Node.js, Git, and JDK 17
 
-> [!CAUTION]
-> **Disclaimer**: All AI predictions and targets within this app are for **educational purposes only**. This application is not a registered SEBI financial advisor. Always conduct your own research before making real market trades.
+Run the following in **Windows PowerShell** (using `winget`):
+
+```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+winget install EclipseAdoptium.Temurin.17.JDK
+```
+
+Restart PowerShell and verify:
+
+```powershell
+node -v
+npm -v
+java -version
+```
+
+### 2. Install Android Studio and SDK Components
+
+1. Download and install [Android Studio for Windows](https://developer.android.com/studio) (or `winget install Google.AndroidStudio`).
+2. Launch **Android Studio** and complete the setup wizard.
+3. Open **File** -> **Settings** (`Ctrl + Alt + S`) -> **Languages & Frameworks** -> **Android SDK**:
+   - Under **SDK Platforms**, select **Android 15.0 (API 35)** (or **API 34**).
+   - Under **SDK Tools**, select:
+     - **Android SDK Build-Tools**
+     - **Android SDK Command-line Tools (latest)**
+     - **Android Emulator**
+     - **Android SDK Platform-Tools**
+     - Note: On AMD/Intel CPUs, ensure **Android Emulator hypervisor driver** or Windows Hypervisor Platform is enabled for hardware acceleration.
+   - Click **Apply** to download and install.
+
+### 3. Configure Environment Variables (PowerShell)
+
+Run the following in **PowerShell** to permanently set `ANDROID_HOME`, `JAVA_HOME`, and `PATH` for your user account:
+
+```powershell
+$androidSdk = "$env:LOCALAPPDATA\Android\Sdk"
+[Environment]::SetEnvironmentVariable("ANDROID_HOME", $androidSdk, "User")
+
+# Set JAVA_HOME to Android Studio's bundled JBR or Temurin 17
+$javaHome = "C:\Program Files\Android\Android Studio\jbr"
+if (-not (Test-Path $javaHome)) {
+    $javaHome = (Get-ChildItem "C:\Program Files\Eclipse Adoptium\jdk-17*" | Select-Object -First 1).FullName
+}
+[Environment]::SetEnvironmentVariable("JAVA_HOME", $javaHome, "User")
+
+# Append Android SDK tools to User PATH
+$currentPath = [Environment]::GetEnvironmentVariable("PATH", "User")
+$pathsToAdd = @(
+    "$androidSdk\platform-tools",
+    "$androidSdk\emulator",
+    "$androidSdk\cmdline-tools\latest\bin"
+)
+foreach ($p in $pathsToAdd) {
+    if ($currentPath -notlike "*$p*") {
+        $currentPath = "$currentPath;$p"
+    }
+}
+[Environment]::SetEnvironmentVariable("PATH", $currentPath, "User")
+```
+
+**Close and reopen PowerShell**, then verify:
+
+```powershell
+echo $env:ANDROID_HOME
+echo $env:JAVA_HOME
+adb --version
+emulator -list-avds
+```
+
+### 4. Create and Launch an Android Virtual Device (AVD)
+
+Via **Android Studio UI**:
+- Open **Device Manager** -> **Create Virtual Device** -> select **Pixel 7** -> choose **API 35 (`x86_64`)** -> **Finish**.
+
+Via **PowerShell**:
+
+```powershell
+sdkmanager --licenses
+sdkmanager "system-images;android-35;google_apis;x86_64"
+avdmanager create avd -n Pixel_7_API_35 -k "system-images;android-35;google_apis;x86_64" -d "pixel_7"
+
+# Start the emulator
+emulator -avd Pixel_7_API_35
+```
 
 ---
+
+## Installation and Running the App
+
+### 1. Clone and Install Dependencies
+
+**macOS / Linux / Windows PowerShell:**
+
+```bash
+git clone https://github.com/Tarun4201/BullBridge.git
+cd BullBridge
+npm install
+```
+
+### 2. Option A — Run on Android Emulator via Expo Go
+
+1. Start your AVD (`emulator -avd Pixel_7_API_35`) or launch it from Android Studio Device Manager.
+2. Start the Metro bundler and open on Android:
+
+```bash
+npx expo start --android
+```
+
+Or start the bundler and press `a` in the terminal:
+
+```bash
+npx expo start
+```
+
+### 3. Option B — Run Native Android Build (`expo run:android`)
+
+Use this when testing native modules, custom icons/splash screens, or building a standalone debug APK locally:
+
+```bash
+# Generate native android/ project files (if needed) and compile + install onto emulator/device
+npx expo run:android
+```
+
+To regenerate native Android directories from `app.json`:
+
+```bash
+npx expo prebuild --platform android --clean
+npm run android
+```
+
+### 4. Option C — Run on a Physical Android Device (USB)
+
+1. Enable **Developer Options** and **USB Debugging** on your Android phone.
+2. Connect via USB and confirm your device is recognized:
+
+```bash
+adb devices
+```
+
+3. Forward Metro bundler port `8081` over USB (helpful if Wi-Fi blocks local traffic):
+
+```bash
+adb reverse tcp:8081 tcp:8081
+```
+
+4. Launch with `npx expo start` (scan QR in Expo Go) or `npx expo run:android`.
+
+### 5. Web and iOS (Optional)
+
+```bash
+# Web browser
+npm run web
+
+# iOS Simulator (macOS with Xcode only)
+npm run ios
+```
+
+### 6. TypeScript Verification
+
+```bash
+npx tsc --noEmit
+```
+
+---
+
+## Troubleshooting Android Builds
+
+- **`adb: command not found`**: Verify `$ANDROID_HOME/platform-tools` is in your `PATH` and open a new terminal session.
+- **Metro cannot connect to emulator/device**: Run `adb reverse tcp:8081 tcp:8081` and restart Metro with cache cleared:
+  ```bash
+  npx expo start -c
+  ```
+- **Gradle Java version errors**: Ensure `JAVA_HOME` points to **JDK 17** (React Native `0.83.x` / Gradle requires JDK 17; JDK 21+ or 11 may fail unless Gradle supports it).
+- **Windows path length limits**: Keep the repository close to drive root (e.g., `C:\dev\BullBridge`) and enable Git long paths if needed:
+  ```powershell
+  git config --system core.longpaths true
+  ```
+- **Emulator slow or fails to boot**: Verify hardware virtualization (Intel HAXM/AEHD or Windows Hypervisor Platform on Windows; Apple Hypervisor on macOS).
+
+---
+
+## Contributing and Open-Source Governance
+
+Contributions are welcome from both experienced developers and first-time open-source contributors.
+
+- **[Contributing Guide (`CONTRIBUTING.md`)](./CONTRIBUTING.md)**: Local workflow, branch conventions, collision-free issue ownership, and PR checklist.
+- **[Good First Issues](https://github.com/Tarun4201/BullBridge/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)**: Beginner-friendly issues scoped to individual files/components.
+- **[Project Milestones](https://github.com/Tarun4201/BullBridge/milestones)**: Sequential roadmap (`M1` through `M9`) covering core fixes, Android UX, and FastAPI backend integration.
+- **[Code of Conduct (`CODE_OF_CONDUCT.md`)](./CODE_OF_CONDUCT.md)**: Community behavior standards.
+- **[Security Policy (`SECURITY.md`)](./SECURITY.md)**: Instructions for reporting vulnerabilities privately via GitHub Security Advisories.
+
+---
+
+## License and Regulatory Disclaimer
+
+- **License**: Released under the [MIT License](./LICENSE).
+- **Disclaimer**: See [DISCLAIMER.md](./DISCLAIMER.md). All market metrics, charts, and AI/ML model outputs in BullBridge are strictly for **educational and informational purposes only**. BullBridge is not a SEBI-registered investment advisor or broker-dealer. Always conduct independent research or consult a certified financial advisor before making investment decisions.
