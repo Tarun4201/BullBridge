@@ -55,6 +55,7 @@ const MarketIndexChip = React.memo(({ index }: { index: MarketIndex }) => {
     </PressableScale>
   );
 });
+MarketIndexChip.displayName = 'MarketIndexChip';
 
 const StockRow = React.memo(({ stock, index, theme, styles }: { stock: StockQuote; index: number; theme: ThemeColors; styles: any }) => {
   const price = typeof stock.price === 'number' ? stock.price : 0;
@@ -90,6 +91,7 @@ const StockRow = React.memo(({ stock, index, theme, styles }: { stock: StockQuot
     </Animated.View>
   );
 });
+StockRow.displayName = 'StockRow';
 
 const MARKET_BASICS = [
   { title: 'NIFTY 50', description: 'Tracks the 50 largest companies on the NSE.', icon: 'pulse-outline', color: '#00D4FF' },
@@ -181,6 +183,7 @@ export default function HomeScreen() {
 
         {/* Search Bar */}
         <PressableScale
+          testID="home-search-bar"
           style={styles.searchBar}
           onPress={() => router.push('/(tabs)/search')}
         >
@@ -301,7 +304,7 @@ export default function HomeScreen() {
           >
             <View style={styles.aiPreviewHeader}>
               <Ionicons name="analytics" size={24} color={theme.neuralPurple} />
-              <Text style={styles.aiPreviewTitle}>Today's AI Insights</Text>
+              <Text style={styles.aiPreviewTitle}>Today&apos;s AI Insights</Text>
             </View>
             <Text style={styles.aiPreviewDescription}>
               3 AI models analyzing 200+ NSE stocks — LSTM, XGBoost & Ensemble.

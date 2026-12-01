@@ -30,7 +30,7 @@ export default function PrivacyPolicyScreen() {
         <Text style={styles.lastUpdated}>Last Updated: April 2026</Text>
         
         <Text style={styles.paragraph}>
-          BullBridge ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application.
+          BullBridge (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application.
         </Text>
 
         <Text style={styles.sectionTitle}>1. Information Collection</Text>

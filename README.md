@@ -380,11 +380,65 @@ npm run web
 npm run ios
 ```
 
-### 6. TypeScript Verification
+### 6. Automated Quality Checks and Local Testing
+
+Run all local verification commands before opening a pull request:
 
 ```bash
-npx tsc --noEmit
+# Verify clean lockfile install
+npm ci
+
+# Expo SDK dependency compatibility and project diagnostics
+npx expo install --check
+npx --yes expo-doctor
+
+# TypeScript strict check and ESLint
+npm run typecheck
+npm run lint
+
+# Jest + React Native Testing Library unit/integration tests with coverage thresholds
+npm run test:coverage
 ```
+
+### 7. Android Emulator Smoke Tests (Maestro)
+
+BullBridge includes an end-to-end Android UI smoke suite in `.maestro/smoke-flow.yaml` covering clean installation, Sign Up/Login, SEBI disclaimer acceptance, 5-tab navigation, stock search (missing and populated states), Stock Detail analytics, Watchlist add/remove, Profile theme switching, and back navigation stability.
+
+Deterministic test data is strictly isolated behind `EXPO_PUBLIC_E2E_MODE=1` (`services/e2eFixtures.ts`) and is never active in default or production builds.
+
+```bash
+# 1. Generate Android project and build debug APK in E2E mode
+EXPO_PUBLIC_E2E_MODE=1 npx expo prebuild --platform android --no-install
+cd android && EXPO_PUBLIC_E2E_MODE=1 ./gradlew assembleDebug --no-daemon && cd ..
+
+# 2. With an Android emulator booted and adb connected:
+adb reverse tcp:8081 tcp:8081
+EXPO_PUBLIC_E2E_MODE=1 npx expo start --port 8081
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+
+# 3. Execute Maestro smoke tests
+maestro test .maestro/smoke-flow.yaml
+```
+
+---
+
+## CI/CD Quality Gate and Branch Protection
+
+Every pull request targeting `main` (and every push merged to `main`) automatically triggers the **BullBridge CI** workflow (`.github/workflows/ci.yml`), without requiring repository secrets so forked PRs remain fully testable:
+
+1. **`quality-checks`**: Clean `npm ci`, `expo install --check`, `expo-doctor`, `tsc --noEmit`, and `expo lint`.
+2. **`unit-integration-tests`**: Jest + `jest-expo` + React Native Testing Library suite with enforced coverage thresholds and uploaded `test-coverage-report` artifacts.
+3. **`android-build-and-emulator`**: Real `expo prebuild --platform android`, Gradle `./gradlew assembleDebug`, Android emulator boot on KVM, APK installation, Maestro smoke tests, logcat fatal-crash scan, and `android-e2e-artifacts` upload.
+4. **`required-gate` (`BullBridge CI / required-gate`)**: Aggregation gate that succeeds only when all required jobs succeed (failing if any check fails, is cancelled, or is skipped).
+
+### Pull Request and Merge Governance
+
+- Direct pushes, force pushes, and deletions on `main` are blocked.
+- All changes must enter via a pull request against `main` with `BullBridge CI / required-gate` and `Secret & Sensitive File Guard` passing.
+- Branches must be up to date with `main` (linear history enforced, squash-only merges enabled).
+- At least one approving review from someone **other than the PR author** is required (GitHub does not permit authors to approve their own PRs), stale approvals are dismissed on new commits, and all review conversations must be resolved.
+- **Passing CI is necessary but never replaces human code review.** Maintainers review diffs, test evidence, and UI screenshots before approving and manually squash-merging.
+- Post-merge pushes to `main` re-run `BullBridge CI` automatically against the merged commit; no automatic APK/AAB publishing or Play Store release is configured.
 
 ---
 

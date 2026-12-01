@@ -11,6 +11,14 @@ updates:
       - "area:frontend"
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Expo SDK-managed native packages must stay aligned via `npx expo install --check`
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
 
   - package-ecosystem: "github-actions"
     directory: "/"

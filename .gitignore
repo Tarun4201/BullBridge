@@ -26,11 +26,13 @@ GoogleService-Info.plist
 # Metro
 .metro-health-check*
 
-# debug & coverage
+# debug & coverage & E2E artifacts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 coverage/
+e2e-artifacts/
+.maestro/tests/
 
 # macOS
 .DS_Store

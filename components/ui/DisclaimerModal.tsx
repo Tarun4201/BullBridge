@@ -64,7 +64,7 @@ export function DisclaimerModal({ visible, onAccept }: Props) {
             </View>
           </View>
 
-          <TouchableOpacity onPress={onAccept} activeOpacity={0.85}>
+          <TouchableOpacity testID="disclaimer-accept-button" onPress={onAccept} activeOpacity={0.85}>
             <LinearGradient
               colors={[...Gradients.primary]}
               start={{ x: 0, y: 0 }}

@@ -131,6 +131,7 @@ export default function LoginScreen() {
           <View style={styles.inputContainer}>
             <Ionicons name="mail-outline" size={20} color={theme.textMuted} style={styles.inputIcon} />
             <TextInput
+              testID="login-email-input"
               style={styles.input}
               placeholder="Email address"
               placeholderTextColor={theme.textMuted}
@@ -144,6 +145,7 @@ export default function LoginScreen() {
           <View style={styles.inputContainer}>
             <Ionicons name="lock-closed-outline" size={20} color={theme.textMuted} style={styles.inputIcon} />
             <TextInput
+              testID="login-password-input"
               style={styles.input}
               placeholder="Password"
               placeholderTextColor={theme.textMuted}
@@ -160,7 +162,7 @@ export default function LoginScreen() {
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={handleLogin} disabled={isLoading} activeOpacity={0.85}>
+          <TouchableOpacity testID="login-submit-button" onPress={handleLogin} disabled={isLoading} activeOpacity={0.85}>
             <LinearGradient
               colors={[...Gradients.primary]}
               start={{ x: 0, y: 0 }}
@@ -200,8 +202,8 @@ export default function LoginScreen() {
 
           {/* Sign Up Link */}
           <View style={styles.signUpRow}>
-            <Text style={styles.signUpText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => router.push('/(auth)/signup')}>
+            <Text style={styles.signUpText}>Don&apos;t have an account? </Text>
+            <TouchableOpacity testID="login-signup-link" onPress={() => router.push('/(auth)/signup')}>
               <Text style={styles.signUpLink}>Sign Up</Text>
             </TouchableOpacity>
           </View>

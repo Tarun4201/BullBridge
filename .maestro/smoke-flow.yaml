@@ -1,0 +1,170 @@
+appId: com.anonymous.BullBridge
+---
+# Test 1: Clean installation & launch
+- launchApp:
+    clearState: true
+
+# Dismiss Android cold-boot System UI ANR dialog if present
+- tapOn:
+    text: "Wait"
+    optional: true
+
+# Test 2: Application initialization (Auth -> SignUp -> Login -> Disclaimer -> Home)
+- extendedWaitUntil:
+    visible: "BullBridge"
+    timeout: 30000
+- assertVisible: "Sign In"
+
+- tapOn:
+    id: "login-signup-link"
+- assertVisible: "Create Account"
+
+- tapOn:
+    id: "signup-name-input"
+- inputText: "CI Test User"
+- tapOn:
+    id: "signup-email-input"
+- inputText: "ci@bullbridge.test"
+- tapOn:
+    id: "signup-password-input"
+- inputText: "BullBridge1"
+- tapOn:
+    id: "signup-confirm-input"
+- inputText: "BullBridge1"
+- hideKeyboard
+- tapOn:
+    id: "signup-terms-checkbox"
+- tapOn:
+    id: "signup-submit-button"
+
+# Handle native alert ("Account created successfully! Please sign in.")
+- extendedWaitUntil:
+    visible: "OK"
+    timeout: 15000
+- tapOn: "OK"
+
+# Sign in with newly created account
+- extendedWaitUntil:
+    visible:
+      id: "login-email-input"
+    timeout: 15000
+- tapOn:
+    id: "login-email-input"
+- inputText: "ci@bullbridge.test"
+- tapOn:
+    id: "login-password-input"
+- inputText: "BullBridge1"
+- hideKeyboard
+- tapOn:
+    id: "login-submit-button"
+
+# Dismiss Google Password Manager save-password sheet if shown on Play Store images
+- tapOn:
+    text: "Not now"
+    optional: true
+
+# Acknowledge SEBI Disclaimer Modal
+- extendedWaitUntil:
+    visible: "Important Disclaimer"
+    timeout: 15000
+- tapOn:
+    id: "disclaimer-accept-button"
+
+- extendedWaitUntil:
+    visible: "Welcome back,"
+    timeout: 15000
+- assertVisible: "Market Trends"
+
+# Test 3: Main navigation across all 5 bottom tabs
+- tapOn: "Search"
+- assertVisible:
+    id: "search-input"
+- hideKeyboard
+- tapOn: "Watchlist"
+- assertVisible: "No stocks in watchlist"
+- tapOn: "Notifications"
+- assertVisible: "Welcome to BullBridge"
+- tapOn: "Profile"
+- assertVisible: "CI Test User"
+- tapOn: "Home"
+- assertVisible: "Welcome back,"
+
+# Test 4: Search functionality (missing-data empty state + populated results)
+- tapOn:
+    id: "home-search-bar"
+- tapOn:
+    id: "search-input"
+- inputText: "NONEXISTENTXYZ"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: 'No stocks found for "NONEXISTENTXYZ"'
+    timeout: 15000
+- tapOn:
+    id: "search-input"
+- eraseText: 20
+- inputText: "RELIANCE"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Reliance Industries"
+    timeout: 15000
+
+# Test 5 & 6: Stock Analytics & Watchlist add
+- tapOn:
+    id: "search-result-RELIANCE.NS"
+- extendedWaitUntil:
+    visible: "Reliance Industries"
+    timeout: 15000
+- assertVisible:
+    id: "tradingview-widget-container"
+- tapOn:
+    id: "timeframe-1M"
+- scrollUntilVisible:
+    element:
+      text: "AI Predictions"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: "AI Reasoning"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      text: "Peer Comparison"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "watchlist-toggle-button"
+    direction: UP
+- tapOn:
+    id: "watchlist-toggle-button"
+- tapOn:
+    id: "stock-back-button"
+
+# Verify Watchlist populated, then remove item
+- tapOn: "Watchlist"
+- extendedWaitUntil:
+    visible: "Reliance Industries"
+    timeout: 15000
+- tapOn: "Reliance Industries"
+- extendedWaitUntil:
+    visible:
+      id: "watchlist-toggle-button"
+    timeout: 15000
+- tapOn:
+    id: "watchlist-toggle-button"
+- back
+- extendedWaitUntil:
+    visible: "No stocks in watchlist"
+    timeout: 15000
+
+# Test 7: Profile & Theme Switching
+- tapOn: "Profile"
+- assertVisible: "Dark Theme"
+- tapOn: "Dark Theme"
+- assertVisible: "Light Theme"
+- tapOn: "Light Theme"
+- assertVisible: "Dark Theme"
+
+# Test 8: Application Stability & Return Home
+- tapOn: "Home"
+- assertVisible: "Welcome back,"
+- assertVisible: "Market Performance"

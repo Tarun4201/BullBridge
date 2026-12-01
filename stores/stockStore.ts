@@ -130,14 +130,15 @@ export const useStockStore = create<StockState>()(
           currentStockNews: [],
         });
         
-        const timeoutPromise = new Promise((resolve) => 
-          setTimeout(() => {
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise((resolve) => {
+          timeoutId = setTimeout(() => {
             if (get().isLoadingDetail) {
               set({ isLoadingDetail: false });
               resolve(null);
             }
-          }, 8000)
-        );
+          }, 8000);
+        });
 
         try {
           await Promise.race([
@@ -171,6 +172,8 @@ export const useStockStore = create<StockState>()(
         } catch (error) {
           console.warn('[StockStore] Detail fetch failed:', error);
           set({ isLoadingDetail: false });
+        } finally {
+          if (timeoutId) clearTimeout(timeoutId);
         }
       },
 

@@ -58,6 +58,7 @@ export default function SignUpScreen() {
             <View style={styles.inputContainer}>
               <Ionicons name="person-outline" size={20} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
+                testID="signup-name-input"
                 style={styles.input}
                 placeholder="Full Name"
                 placeholderTextColor={theme.textMuted}
@@ -69,6 +70,7 @@ export default function SignUpScreen() {
             <View style={styles.inputContainer}>
               <Ionicons name="mail-outline" size={20} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
+                testID="signup-email-input"
                 style={styles.input}
                 placeholder="Email address"
                 placeholderTextColor={theme.textMuted}
@@ -82,6 +84,7 @@ export default function SignUpScreen() {
             <View style={styles.inputContainer}>
               <Ionicons name="lock-closed-outline" size={20} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
+                testID="signup-password-input"
                 style={styles.input}
                 placeholder="Password"
                 placeholderTextColor={theme.textMuted}
@@ -97,6 +100,7 @@ export default function SignUpScreen() {
             <View style={styles.inputContainer}>
               <Ionicons name="shield-checkmark-outline" size={20} color={theme.textMuted} style={styles.inputIcon} />
               <TextInput
+                testID="signup-confirm-input"
                 style={styles.input}
                 placeholder="Confirm Password"
                 placeholderTextColor={theme.textMuted}
@@ -121,6 +125,7 @@ export default function SignUpScreen() {
 
             {/* Terms checkbox */}
             <TouchableOpacity
+              testID="signup-terms-checkbox"
               style={styles.termsRow}
               onPress={() => setAgreedTerms(!agreedTerms)}
               activeOpacity={0.7}
@@ -134,7 +139,7 @@ export default function SignUpScreen() {
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={handleSignUp} disabled={isLoading} activeOpacity={0.85}>
+            <TouchableOpacity testID="signup-submit-button" onPress={handleSignUp} disabled={isLoading} activeOpacity={0.85}>
               <LinearGradient
                 colors={[...Gradients.primary]}
                 start={{ x: 0, y: 0 }}

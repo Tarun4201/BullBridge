@@ -1,0 +1,227 @@
+name: BullBridge CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bullbridge-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  quality-checks:
+    name: quality-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (clean lockfile)
+        run: npm ci
+
+      - name: Validate Expo SDK dependency compatibility
+        env:
+          CI: "1"
+        run: npx expo install --check
+
+      - name: Run Expo project diagnostics
+        env:
+          CI: "1"
+        run: npx --yes expo-doctor
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+  unit-integration-tests:
+    name: unit-integration-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Jest unit and integration tests with coverage
+        run: npm run test:coverage -- --runInBand
+
+      - name: Upload coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-coverage-report
+          path: coverage/
+          retention-days: 14
+
+  android-build-and-emulator:
+    name: android-build-and-emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Generate native Android project via Expo Prebuild
+        env:
+          EXPO_PUBLIC_E2E_MODE: "1"
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build Android debug APK
+        env:
+          EXPO_PUBLIC_E2E_MODE: "1"
+        run: |
+          cd android
+          ./gradlew assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
+
+      - name: Verify debug APK output
+        run: |
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Enable KVM for Android emulator
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          else
+            echo "::error::/dev/kvm is not available on this runner."
+            exit 1
+          fi
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Android emulator smoke tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 4096M
+          heap-size: 512M
+          ram-size: 2048M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            set -euo pipefail
+            mkdir -p e2e-artifacts
+            adb shell settings put secure autofill_service null || true
+            adb reverse tcp:8081 tcp:8081
+
+            EXPO_PUBLIC_E2E_MODE=1 nohup npx expo start --port 8081 > e2e-artifacts/metro.log 2>&1 &
+            METRO_PID=$!
+
+            READY=0
+            for i in $(seq 1 45); do
+              if curl -s http://127.0.0.1:8081/status | grep -q "packager-status:running"; then
+                READY=1
+                echo "Metro bundler ready."
+                break
+              fi
+              sleep 2
+            done
+            if [ "$READY" != "1" ]; then
+              echo "::error::Metro bundler failed to start"
+              cat e2e-artifacts/metro.log || true
+              kill $METRO_PID || true
+              exit 1
+            fi
+
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+
+            set +e
+            "$HOME/.maestro/bin/maestro" test .maestro/smoke-flow.yaml --debug-output e2e-artifacts/maestro-debug
+            MAESTRO_RC=$?
+            set -e
+
+            adb logcat -d -t 1000 > e2e-artifacts/logcat.txt || true
+            kill $METRO_PID 2>/dev/null || true
+
+            if grep -qE "FATAL EXCEPTION|AndroidRuntime: FATAL" e2e-artifacts/logcat.txt; then
+              echo "::error::Fatal Android crash detected in logcat!"
+              grep -A 15 -E "FATAL EXCEPTION|AndroidRuntime: FATAL" e2e-artifacts/logcat.txt
+              exit 1
+            fi
+
+            exit $MAESTRO_RC
+
+      - name: Upload Android E2E logs and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-e2e-artifacts
+          path: e2e-artifacts/
+          retention-days: 14
+
+  required-gate:
+    name: required-gate
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - quality-checks
+      - unit-integration-tests
+      - android-build-and-emulator
+    steps:
+      - name: Evaluate all required CI checks
+        run: |
+          echo "quality-checks: ${{ needs.quality-checks.result }}"
+          echo "unit-integration-tests: ${{ needs.unit-integration-tests.result }}"
+          echo "android-build-and-emulator: ${{ needs.android-build-and-emulator.result }}"
+
+          if [ "${{ needs.quality-checks.result }}" != "success" ] || \
+             [ "${{ needs.unit-integration-tests.result }}" != "success" ] || \
+             [ "${{ needs.android-build-and-emulator.result }}" != "success" ]; then
+            echo "::error::One or more required CI jobs did not succeed."
+            exit 1
+          fi
+
+          echo "All required BullBridge CI quality gates passed."
