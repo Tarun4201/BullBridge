@@ -1,0 +1,53 @@
+name: Repository Safety & Hygiene
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-and-file-guard:
+    name: Secret & Sensitive File Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for forbidden sensitive files
+        run: |
+          set -euo pipefail
+          FORBIDDEN=$(git ls-files | grep -P '(^|/)\.env($|\.(?!example$))|\.(jks|keystore|p12|key|pem|mobileprovision|apk|aab)$|(^|/)(google-services\.json|GoogleService-Info\.plist)$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Forbidden sensitive or build artifact files tracked in git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "No forbidden sensitive files found."
+
+      - name: Scan for embedded private keys
+        run: |
+          set -euo pipefail
+          if git grep -nE 'BEGIN (RSA|EC|OPENSSH|DSA|PGP) PRIVATE KEY' -- ':!.github/workflows/repo-safety.yml'; then
+            echo "::error::Private key material detected in tracked files!"
+            exit 1
+          fi
+          echo "No private key blocks detected."
+
+  dependency-review:
+    name: Dependency Security Review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Run dependency review
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

@@ -1,0 +1,42 @@
+name: Feature or Enhancement Request
+description: Propose a new Android capability, UI improvement, or backend integration
+title: "[Feature] "
+labels: ["type:feature", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check existing [Milestones](https://github.com/Tarun4201/BullBridge/milestones) before proposing a new feature.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: What user or developer pain point does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe the expected UX, API contract, or architecture.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Primary Area
+      options:
+        - area:ui
+        - area:frontend
+        - area:api
+        - area:backend
+        - area:cli
+    validations:
+      required: true
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Educational & Safety Check
+      options:
+        - label: This proposal complies with BullBridge's educational-only policy (no BUY/SELL financial advice or real-money brokerage execution).
+          required: true

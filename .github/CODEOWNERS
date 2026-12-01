@@ -1,0 +1,13 @@
+# Default code owner for all files
+* @Tarun4201
+
+# Critical security, auth, compliance, and build configs
+/SECURITY.md @Tarun4201
+/LICENSE @Tarun4201
+/.github/ @Tarun4201
+/app.json @Tarun4201
+/stores/authStore.ts @Tarun4201
+/services/apiHealth.ts @Tarun4201
+/services/reasoningService.ts @Tarun4201
+/components/ui/DisclaimerModal.tsx @Tarun4201
+/app/legal/ @Tarun4201

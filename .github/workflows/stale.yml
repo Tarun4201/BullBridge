@@ -1,0 +1,31 @@
+name: Stale Issues & PRs Hygiene
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Weekly on Monday at 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-issue-stale: 90
+          days-before-issue-close: 14
+          days-before-pr-stale: 45
+          days-before-pr-close: 14
+          stale-issue-label: "stale"
+          stale-pr-label: "stale"
+          exempt-issue-labels: "good first issue,help wanted,priority:critical,priority:high,status:blocked,type:security"
+          exempt-milestones: true
+          stale-issue-message: >
+            This issue has been inactive for 90 days and has been marked `stale`.
+            Comment below if you are still working on it or want it kept open; otherwise it will close in 14 days.
+          stale-pr-message: >
+            This pull request has had no activity for 45 days and has been marked `stale`.
+            Please rebase or respond if it is still active; otherwise it will close in 14 days.

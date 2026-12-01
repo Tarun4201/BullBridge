@@ -1,0 +1,56 @@
+name: Bug Report
+description: Report a crash, incorrect data, or UI issue in BullBridge
+title: "[Bug] "
+labels: ["type:bug", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! Please search [open issues](https://github.com/Tarun4201/BullBridge/issues) first to avoid duplicates.
+        **Never report security vulnerabilities here** — use [Private Vulnerability Reporting](https://github.com/Tarun4201/BullBridge/security/advisories/new).
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the Bug
+      description: Clear and concise description of what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open the app on Android...
+        2. Tap on '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform & Runtime
+      options:
+        - Android (Expo Go)
+        - Android (Development / APK Build)
+        - Android Emulator
+        - iOS
+        - Web
+        - FastAPI Backend
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: OS / Device Details
+      placeholder: "e.g., Android 14 (API 34), Pixel 7"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / Screenshots
+      description: Paste Metro/adb logcat errors or attach screenshots (redact any personal tokens).

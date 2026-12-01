@@ -1,0 +1,21 @@
+name: Question / Beginner Help
+description: Ask a question about setup, architecture, or how to pick a good first issue
+title: "[Question] "
+labels: ["question", "status:triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        New to open source or BullBridge? Read [CONTRIBUTING.md](https://github.com/Tarun4201/BullBridge/blob/main/CONTRIBUTING.md) first, and feel free to ask anything here!
+  - type: textarea
+    id: question
+    attributes:
+      label: Your Question
+      description: Explain what you are trying to do and where you got stuck.
+    validations:
+      required: true
+  - type: input
+    id: related_issue
+    attributes:
+      label: Related Issue Number (optional)
+      placeholder: "e.g., #49"
