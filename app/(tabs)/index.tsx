@@ -6,7 +6,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, TouchableOpacity,
-  RefreshControl, Dimensions, Image, Platform
+  RefreshControl, Dimensions, Platform
 } from 'react-native';
 import Animated, { 
   useSharedValue, useAnimatedStyle, withRepeat, 
@@ -25,6 +25,7 @@ import { NewsCarousel } from '../../components/ui/NewsCarousel';
 import { TradingViewWidget } from '../../components/charts/TradingViewWidget';
 import { SimpleLineChart } from '../../components/charts/SimpleLineChart';
 import { PressableScale } from '../../components/ui/PressableScale';
+import { StockAvatar } from '../../components/ui/StockAvatar';
 
 const { width } = Dimensions.get('window');
 
@@ -68,10 +69,7 @@ const StockRow = React.memo(({ stock, index, theme, styles }: { stock: StockQuot
         onPress={() => stock.ticker && router.push(`/stock/${stock.ticker}`)}
       >
         <View style={styles.stockRank}>
-          <Image 
-            source={{ uri: `https://ui-avatars.com/api/?name=${(stock.ticker || 'BB').replace('.NS', '')}&background=random&color=fff&size=128&bold=true` }}
-            style={{ width: 32, height: 32, borderRadius: 8 }}
-          />
+          <StockAvatar ticker={stock.ticker} name={stock.name} />
         </View>
         <View style={styles.stockInfo}>
           <Text style={styles.stockName} numberOfLines={1}>{stock.name || 'Unknown'}</Text>
