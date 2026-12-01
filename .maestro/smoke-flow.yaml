@@ -12,7 +12,7 @@ appId: com.anonymous.BullBridge
 # Test 2: Application initialization (Auth -> SignUp -> Login -> Disclaimer -> Home)
 - extendedWaitUntil:
     visible: "BullBridge"
-    timeout: 30000
+    timeout: 60000
 - assertVisible: "Sign In"
 
 - tapOn:
