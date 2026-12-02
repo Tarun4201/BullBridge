@@ -47,7 +47,7 @@ export function getStockAvatarColor(ticker?: string, name?: string): string {
   return AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
 }
 
-export const StockAvatar: React.FC<StockAvatarProps> = React.memo(({ ticker, name, size = 32, style }) => {
+export const StockAvatar: React.FC<StockAvatarProps> = React.memo(function StockAvatar({ ticker, name, size = 32, style }) {
   const { theme } = useTheme();
   const initials = useMemo(() => getStockInitials(ticker, name), [ticker, name]);
   const backgroundColor = useMemo(() => getStockAvatarColor(ticker, name), [ticker, name]);
@@ -71,6 +71,7 @@ export const StockAvatar: React.FC<StockAvatarProps> = React.memo(({ ticker, nam
     </View>
   );
 });
+StockAvatar.displayName = 'StockAvatar';
 
 const styles = StyleSheet.create({
   container: {
