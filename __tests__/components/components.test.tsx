@@ -57,6 +57,17 @@ describe('UI Components & ThemeProvider', () => {
     await fireEvent.press(getByText('I Understand'));
     expect(onAccept).toHaveBeenCalledTimes(1);
   });
+  it('DisclaimerModal ignores onRequestClose and still accepts', async () => {
+    const onAccept = jest.fn();
+    const { getByText, getByTestId } = await render(
+      <DisclaimerModal visible onAccept={onAccept} />,
+    );
+    await fireEvent(getByTestId('disclaimer-modal'), 'requestClose');
+    expect(onAccept).not.toHaveBeenCalled();
+    expect(getByText('Important Disclaimer')).toBeTruthy();
+    await fireEvent.press(getByText('I Understand'));
+    expect(onAccept).toHaveBeenCalledTimes(1);
+  });    
 
   it('ReasoningPanel renders loading state, loaded signals, and toggles collapse/expand', async () => {
     const { rerender, getByText, queryByText, getByLabelText } = await render(
