@@ -2,18 +2,13 @@ import { renderHook, act } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
 import { useAndroidBackGuard } from '../../hooks/useAndroidBackGuard';
 
-jest.mock('react-native', () => {
-  const actual = jest.requireActual('react-native');
-  return {
-    ...actual,
-    BackHandler: {
-      addEventListener: jest.fn(() => ({ remove: jest.fn() })),
-      removeEventListener: jest.fn(),
-    },
-  };
-});
-
-const addEventListenerMock = BackHandler.addEventListener as jest.Mock;
+// Spy on the real BackHandler instead of mocking the whole 'react-native'
+// module: spreading jest.requireActual('react-native') breaks the suite
+// with a TurboModuleRegistry DevMenu error.
+const addEventListenerMock = jest.spyOn(
+  BackHandler,
+  'addEventListener',
+) as jest.Mock;  
 
 describe('useAndroidBackGuard', () => {
   beforeEach(() => {
@@ -68,7 +63,7 @@ describe('useAndroidBackGuard', () => {
   it('calls the latest onBack after rerender without re-subscribing', async () => {
     const first = jest.fn(() => false);
     const second = jest.fn(() => true);
-    const { rerender } = await renderHook(({ onBack }) => useAndroidBackGuard(true, onBack), {
+    const { rerender } = await renderHook(({ onBack }: { onBack: () => boolean }) => useAndroidBackGuard(true, onBack), {
       initialProps: { onBack: first },
     });
 
