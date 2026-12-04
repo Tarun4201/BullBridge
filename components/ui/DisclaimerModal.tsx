@@ -35,7 +35,7 @@ export function DisclaimerModal({ visible, onAccept }: Props) {
   };
 
   return (
-    <ModaltestID="disclaimer-modal"  visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={handleRequestClose}>
+    <ModaltestID="disclaimer-modal" visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={handleRequestClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
           {/* Icon */}
