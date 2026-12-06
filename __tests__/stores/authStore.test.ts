@@ -11,6 +11,7 @@ describe('useAuthStore', () => {
       isLoading: false,
       hasAcknowledgedDisclaimer: false,
       hasCompletedOnboarding: false,
+      isBiometricLockEnabled: false,
       registeredUsers: [],
     });
   });
@@ -90,6 +91,36 @@ describe('useAuthStore', () => {
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(useAuthStore.getState().hasCompletedOnboarding).toBe(true);
+  });
+
+  it('defaults app lock to off for existing installations', async () => {
+    await AsyncStorage.setItem('bullbridge-auth-storage', JSON.stringify({
+      state: { user: null, isAuthenticated: false },
+      version: 0,
+    }));
+    await useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().isBiometricLockEnabled).toBe(false);
+  });
+
+  it('persists the device-wide app lock preference, but not an unlocked session', async () => {
+    const { setBiometricLockEnabled } = useAuthStore.getState();
+    expect(useAuthStore.getState().isBiometricLockEnabled).toBe(false);
+    setBiometricLockEnabled(true);
+
+    const saved = await AsyncStorage.getItem('bullbridge-auth-storage');
+    const persisted = JSON.parse(saved!);
+    expect(persisted.state.isBiometricLockEnabled).toBe(true);
+    expect(persisted.state).not.toHaveProperty('isLocked');
+    expect(persisted.state).not.toHaveProperty('isAuthenticating');
+
+    setBiometricLockEnabled(false);
+    expect(useAuthStore.getState().isBiometricLockEnabled).toBe(false);
+    await AsyncStorage.setItem('bullbridge-auth-storage', saved!);
+    await useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().isBiometricLockEnabled).toBe(true);
+
+    useAuthStore.getState().logout();
+    expect(useAuthStore.getState().isBiometricLockEnabled).toBe(true);
   });
 
   it('ignores updateProfile safely when no user is logged in', () => {

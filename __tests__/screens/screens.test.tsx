@@ -27,6 +27,7 @@ describe('Screen Integration Tests', () => {
       isLoading: false,
       hasAcknowledgedDisclaimer: false,
       hasCompletedOnboarding: false,
+      isBiometricLockEnabled: false,
       registeredUsers: [],
     });
     useWatchlistStore.setState({ watchlistTickers: [] });
