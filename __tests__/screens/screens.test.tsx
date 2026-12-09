@@ -153,6 +153,7 @@ describe('Screen Integration Tests', () => {
 
     expect(getByText('Tarun Trader')).toBeTruthy();
     expect(getByText('tarun@bullbridge.in')).toBeTruthy();
+    expect(getByText(/^BullBridge v\d+\.\d+\.\d+ \(Build \d+\)$/)).toBeTruthy();
 
     await fireEvent.press(getByText('Dark Theme'));
     expect(getByText('Light Theme')).toBeTruthy();
