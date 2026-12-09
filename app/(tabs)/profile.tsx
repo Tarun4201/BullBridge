@@ -11,6 +11,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import Constants from 'expo-constants';
 import { ThemeColors, getGradients } from '../../constants/colors';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Typography, Spacing, BorderRadius } from '../../constants/theme';
@@ -27,6 +28,12 @@ interface MenuItem {
 }
 
 const EXPERIENCE_LEVELS: ExperienceLevel[] = ['Beginner', 'Intermediate', 'Advanced'];
+// Expo defaults the Android versionCode to 1 when app.json does not set one.
+const getVersionLabel = () => {
+  const version = Constants.expoConfig?.version ?? '1.0.0';
+  const build = Constants.expoConfig?.android?.versionCode ?? 1;
+  return `BullBridge v${version} (Build ${build})`;
+};
 const ALL_SECTORS = ['IT & Tech', 'Banking', 'Auto', 'Energy', 'Pharma', 'FMCG', 'Metals', 'Real Estate'];
 
 export default function ProfileScreen() {
@@ -172,7 +179,7 @@ export default function ProfileScreen() {
 
       {/* App info */}
       <View style={styles.appInfo}>
-        <Text style={styles.appInfoText}>BullBridge v2.0</Text>
+        <Text style={styles.appInfoText}>{getVersionLabel()}</Text>
         <Text style={styles.appInfoText}>Data sourced from Yahoo Finance</Text>
       </View>
 

@@ -10,12 +10,18 @@ import { ThemeProvider } from '../../theme/ThemeProvider';
 import { useAuthStore } from '../../stores/authStore';
 import { useWatchlistStore } from '../../stores/watchlistStore';
 import { StockAPI } from '../../services/api';
+import Constants from 'expo-constants';
 
 jest.mock('../../services/api', () => ({
   StockAPI: {
     getByTicker: jest.fn(),
     getCandleData: jest.fn().mockResolvedValue([]),
   },
+}));
+
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { version: '3.2.1', android: { versionCode: 42 } } },
 }));
 
 describe('Screen Integration Tests', () => {
@@ -153,6 +159,7 @@ describe('Screen Integration Tests', () => {
 
     expect(getByText('Tarun Trader')).toBeTruthy();
     expect(getByText('tarun@bullbridge.in')).toBeTruthy();
+    expect(getByText('BullBridge v3.2.1 (Build 42)')).toBeTruthy();
 
     await fireEvent.press(getByText('Dark Theme'));
     expect(getByText('Light Theme')).toBeTruthy();
@@ -160,5 +167,34 @@ describe('Screen Integration Tests', () => {
     await fireEvent.press(getByText('Log Out'));
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(router.replace).toHaveBeenCalledWith('/(auth)/login');
+  });
+
+  it('Profile falls back to default version and build when config is missing', async () => {
+    const mockedConstants = Constants as unknown as { expoConfig: unknown };
+    const original = mockedConstants.expoConfig;
+    mockedConstants.expoConfig = null;
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '1',
+        name: 'Tarun Trader',
+        email: 'tarun@bullbridge.in',
+        experienceLevel: 'Intermediate',
+        sectors: ['Banking'],
+        joinedDate: '2026-01-01',
+        hasAcknowledgedDisclaimer: true,
+      },
+    });
+
+    try {
+      const { getByText } = await render(
+        <ThemeProvider>
+          <ProfileScreen />
+        </ThemeProvider>
+      );
+      expect(getByText('BullBridge v1.0.0 (Build 1)')).toBeTruthy();
+    } finally {
+      mockedConstants.expoConfig = original;
+    }
   });
 });
