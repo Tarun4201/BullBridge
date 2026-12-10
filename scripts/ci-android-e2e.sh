@@ -38,8 +38,9 @@ if [ "$READY" != "1" ]; then
   exit 1
 fi
 
-# Warm up initial Android bundle so cold compilation does not delay first screen render
-curl -sf --max-time 90 "http://127.0.0.1:8081/node_modules/expo-router/entry.bundle?platform=android&dev=true&lazy=true&minify=false&app=com.anonymous.BullBridge&modulesOnly=false&runModule=true" -o /dev/null || true
+# Warm up the exact bundle the app requests, so cold compilation does not delay first screen render.
+# Expo adds Hermes transform options to this virtual entry; a request for another entry or variant is transformed separately.
+curl -sf --max-time 180 "http://127.0.0.1:8081/.expo/.virtual-metro-entry.bundle?platform=android&dev=true&lazy=true&minify=false&app=com.anonymous.BullBridge&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server" -o /dev/null || true
 
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
