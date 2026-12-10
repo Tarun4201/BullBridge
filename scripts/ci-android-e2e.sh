@@ -6,6 +6,8 @@ mkdir -p e2e-artifacts
 adb wait-for-device
 adb shell settings put secure autofill_service null || true
 adb shell wm dismiss-keyguard || true
+# Keep system "isn't responding" dialogs from a starved emulator off the app under test
+adb shell settings put global hide_error_dialogs 1 || true
 adb reverse tcp:8081 tcp:8081
 
 # Start Metro bundler in E2E mode (deterministic fixtures)
