@@ -39,18 +39,37 @@ class MarketHoursScheduler:
         self._stopped = False
 
     # -- status surface ------------------------------------------------------
+    def _normalize(self, now: datetime | None) -> datetime:
+        """Single tz rule for every public entry point: naive means IST.
+
+        `status_at`/`next_open_at` already read naive as IST; normalizing
+        here first keeps `seconds_until_next_open` subtraction consistent
+        on UTC hosts (Greptile P1 on PR #236).
+        """
+        now = now or self._clock()
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=self._calendar.tz)
+        return now.astimezone(self._calendar.tz)
+
     def market_status(self, now: datetime | None = None) -> MarketStatus:
-        return self._calendar.status_at(now or self._clock())
+        return self._calendar.status_at(self._normalize(now))
+
+    def _should_refresh(self, status: MarketStatus) -> bool:
+        return status is MarketStatus.OPEN or (
+            status is MarketStatus.PRE_OPEN and self._refresh_in_pre_open
+        )
 
     def is_frozen(self, now: datetime | None = None) -> bool:
-        return self.market_status(now) in (MarketStatus.CLOSED, MarketStatus.HOLIDAY)
+        # Frozen == tick() would NOT refresh right now (same policy both
+        # places — PRE_OPEN with warm-up disabled is frozen, Greptile P2).
+        return not self._should_refresh(self.market_status(now))
 
     def snapshot(self) -> dict[str, Any]:
         """Current snapshot + freshness metadata (explicit freeze state)."""
         status = self.market_status()
         return {
             "status": status.value,
-            "frozen": status in (MarketStatus.CLOSED, MarketStatus.HOLIDAY),
+            "frozen": not self._should_refresh(status),
             "snapshot_at": self._snapshot_at.isoformat() if self._snapshot_at else None,
             "data": self._snapshot,
         }
@@ -63,9 +82,7 @@ class MarketHoursScheduler:
         previous snapshot is returned untouched (frozen after close).
         """
         status = self.market_status()
-        should_refresh = status is MarketStatus.OPEN or (
-            status is MarketStatus.PRE_OPEN and self._refresh_in_pre_open
-        )
+        should_refresh = self._should_refresh(status)
         if should_refresh:
             self._snapshot = self._refresh()
             self._snapshot_at = self._clock()
@@ -85,8 +102,8 @@ class MarketHoursScheduler:
         self._stopped = True
 
     def seconds_until_next_open(self, now: datetime | None = None) -> float:
-        now = now or self._clock()
+        now = self._normalize(now)
         if self._calendar.is_open_at(now):
             return 0.0
-        delta = self._calendar.next_open_at(now) - now.astimezone(IST)
+        delta = self._calendar.next_open_at(now) - now
         return max(0.0, delta.total_seconds())

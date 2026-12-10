@@ -96,6 +96,26 @@ def test_scheduler_holiday_no_refresh_no_error():
     assert calls == [] and snap["status"] == "HOLIDAY" and snap["frozen"] is True
 
 
+def test_seconds_until_next_open_naive_means_ist_not_host():
+    # Greptile P1: naive 08:00 (read as IST) -> open 09:15 = 4500s, on any host tz.
+    sched = MarketHoursScheduler(lambda: None, calendar=CAL, sleep=lambda s: None)
+    assert sched.seconds_until_next_open(datetime(2026, 12, 10, 8, 0)) == 4500.0
+
+
+def test_preopen_without_warmup_reports_frozen():
+    # Greptile P2: PRE_OPEN + warm-up disabled == frozen, in both surfaces.
+    calls = []
+    sched = MarketHoursScheduler(
+        lambda: calls.append(1),
+        calendar=CAL,
+        clock=lambda: ist(2026, 12, 10, 9, 5),
+        sleep=lambda s: None,
+    )
+    assert sched.is_frozen() is True
+    snap = sched.tick()
+    assert calls == [] and snap["frozen"] is True and snap["status"] == "PRE_OPEN"
+
+
 def test_scheduler_pre_open_opt_in_warmup():
     calls = []
     sched = MarketHoursScheduler(
