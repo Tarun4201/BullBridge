@@ -56,7 +56,9 @@ describe('useAndroidBackGuard', () => {
     const { unmount } = await renderHook(() => useAndroidBackGuard(true, onBack));
 
     expect(removeMock).not.toHaveBeenCalled();
-    unmount();
+      await act(async () => {
+            unmount();
+      });
     expect(removeMock).toHaveBeenCalledTimes(1);
   });
 
