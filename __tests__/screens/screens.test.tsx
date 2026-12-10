@@ -6,14 +6,17 @@ import LoginScreen from '../../app/(auth)/login';
 import SignUpScreen from '../../app/(auth)/signup';
 import WatchlistScreen from '../../app/(tabs)/watchlist';
 import ProfileScreen from '../../app/(tabs)/profile';
+import SearchScreen from '../../app/(tabs)/search';
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { useAuthStore } from '../../stores/authStore';
 import { useWatchlistStore } from '../../stores/watchlistStore';
+import { useStockStore } from '../../stores/stockStore';
 import { StockAPI } from '../../services/api';
 import Constants from 'expo-constants';
 
 jest.mock('../../services/api', () => ({
   StockAPI: {
+    getAll: jest.fn().mockResolvedValue([]),
     getByTicker: jest.fn(),
     getCandleData: jest.fn().mockResolvedValue([]),
   },
@@ -196,5 +199,24 @@ describe('Screen Integration Tests', () => {
     } finally {
       mockedConstants.expoConfig = original;
     }
+  });
+
+  it('SearchScreen removes a single recent search chip and clears the rest', async () => {
+    useStockStore.setState({ recentSearches: ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS'] });
+
+    const { getByLabelText, getByText, queryByText } = await render(
+      <ThemeProvider>
+        <SearchScreen />
+      </ThemeProvider>
+    );
+
+    expect(getByText('TCS')).toBeTruthy();
+    await fireEvent.press(getByLabelText('Remove TCS from recent searches'));
+    expect(queryByText('TCS')).toBeNull();
+    expect(useStockStore.getState().recentSearches).toEqual(['RELIANCE.NS', 'HDFCBANK.NS']);
+
+    await fireEvent.press(getByLabelText('Clear all recent searches'));
+    expect(useStockStore.getState().recentSearches).toEqual([]);
+    expect(queryByText('Recent Searches')).toBeNull();
   });
 });

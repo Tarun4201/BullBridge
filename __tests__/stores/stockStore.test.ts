@@ -138,6 +138,17 @@ describe('useStockStore', () => {
     ]);
   });
 
+  it('removes one recent search and clears all of them', () => {
+    useStockStore.getState().removeRecentSearch('TCS.NS');
+    expect(useStockStore.getState().recentSearches).toEqual(['RELIANCE.NS', 'HDFCBANK.NS']);
+
+    useStockStore.getState().removeRecentSearch('MISSING.NS');
+    expect(useStockStore.getState().recentSearches).toEqual(['RELIANCE.NS', 'HDFCBANK.NS']);
+
+    useStockStore.getState().clearRecentSearches();
+    expect(useStockStore.getState().recentSearches).toEqual([]);
+  });
+
   it('loads stock detail with dynamic fallback predictions when backend returns none', async () => {
     (StockAPI.getByTicker as jest.Mock).mockResolvedValue(sampleStock);
     (StockAPI.getCandleData as jest.Mock).mockResolvedValue(sampleCandles);
