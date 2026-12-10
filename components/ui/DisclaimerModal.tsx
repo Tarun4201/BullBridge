@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors, getGradients } from '../../constants/colors';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Typography, Spacing, BorderRadius } from '../../constants/theme';
+import { useAndroidBackGuard } from '../../hooks/useAndroidBackGuard';
 
 interface Props {
   visible: boolean;
@@ -20,9 +21,21 @@ export function DisclaimerModal({ visible, onAccept }: Props) {
   const { theme } = useTheme();
   const styles = getStyles(theme);
   const Gradients = getGradients(theme);
-  
+
+  // While the disclaimer is visible, consume the Android hardware back
+  // button so it can neither dismiss the modal nor exit the app: the only
+  // way past this P0 compliance modal is tapping "I Understand".
+  useAndroidBackGuard(visible, () => true);
+
+  // Hardware back is already consumed by useAndroidBackGuard while this
+  // modal is visible; onRequestClose is required on Android, so keep it a
+  // no-op rather than letting the modal dismiss without an explicit tap.
+  const handleRequestClose = () => {
+    // Intentionally empty.
+  };
+
   return (
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
+    <Modal testID="disclaimer-modal" visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={handleRequestClose}>
       <View style={styles.overlay}>
         <View style={styles.card}>
           {/* Icon */}
