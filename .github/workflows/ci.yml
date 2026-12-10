@@ -16,8 +16,54 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  detect-changes:
+    name: detect-changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      js_quality: ${{ steps.filter.outputs.js_quality }}
+      app_e2e: ${{ steps.filter.outputs.app_e2e }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed paths
+        id: filter
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "js_quality=true" >> "$GITHUB_OUTPUT"
+            echo "app_e2e=true" >> "$GITHUB_OUTPUT"
+            echo "Non-PR event (${{ github.event_name }}): running full CI suite."
+            exit 0
+          fi
+
+          BASE_REF="origin/${{ github.base_ref }}"
+          CHANGED=$(git diff --name-only "${BASE_REF}...HEAD" || true)
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          JS_QUALITY=false
+          APP_E2E=false
+
+          if echo "$CHANGED" | grep -qE '^(app|components|constants|hooks|scripts|services|stores|theme|types|utils|__tests__)/|^(package\.json|package-lock\.json|tsconfig\.json|eslint\.config\.js|jest\.config\.js|jest\.setup\.ts|app\.json|\.github/workflows/ci\.yml)$'; then
+            JS_QUALITY=true
+          fi
+
+          if echo "$CHANGED" | grep -qE '^(app|components|constants|hooks|services|stores|theme|types|utils|assets|\.maestro)/|^(package\.json|package-lock\.json|app\.json|scripts/ci-android-e2e\.sh|\.github/workflows/ci\.yml)$'; then
+            APP_E2E=true
+          fi
+
+          echo "js_quality=$JS_QUALITY" >> "$GITHUB_OUTPUT"
+          echo "app_e2e=$APP_E2E" >> "$GITHUB_OUTPUT"
+          echo "Computed outputs: js_quality=$JS_QUALITY, app_e2e=$APP_E2E"
+
   quality-checks:
     name: quality-checks
+    needs: detect-changes
+    if: needs.detect-changes.outputs.js_quality == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -51,6 +97,8 @@ jobs:
 
   unit-integration-tests:
     name: unit-integration-tests
+    needs: detect-changes
+    if: needs.detect-changes.outputs.js_quality == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -79,6 +127,8 @@ jobs:
 
   android-build-and-emulator:
     name: android-build-and-emulator
+    needs: detect-changes
+    if: needs.detect-changes.outputs.app_e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -174,21 +224,39 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     needs:
+      - detect-changes
       - quality-checks
       - unit-integration-tests
       - android-build-and-emulator
     steps:
       - name: Evaluate all required CI checks
         run: |
+          set -euo pipefail
+          JS_REQ="${{ needs.detect-changes.outputs.js_quality }}"
+          E2E_REQ="${{ needs.detect-changes.outputs.app_e2e }}"
+
+          echo "detect-changes: ${{ needs.detect-changes.result }} (js_quality=$JS_REQ, app_e2e=$E2E_REQ)"
           echo "quality-checks: ${{ needs.quality-checks.result }}"
           echo "unit-integration-tests: ${{ needs.unit-integration-tests.result }}"
           echo "android-build-and-emulator: ${{ needs.android-build-and-emulator.result }}"
 
-          if [ "${{ needs.quality-checks.result }}" != "success" ] || \
-             [ "${{ needs.unit-integration-tests.result }}" != "success" ] || \
-             [ "${{ needs.android-build-and-emulator.result }}" != "success" ]; then
-            echo "::error::One or more required CI jobs did not succeed."
+          if [ "${{ needs.detect-changes.result }}" != "success" ]; then
+            echo "::error::detect-changes job failed."
             exit 1
+          fi
+
+          if [ "$JS_REQ" = "true" ]; then
+            if [ "${{ needs.quality-checks.result }}" != "success" ] || [ "${{ needs.unit-integration-tests.result }}" != "success" ]; then
+              echo "::error::JS/TS quality checks or unit tests failed."
+              exit 1
+            fi
+          fi
+
+          if [ "$E2E_REQ" = "true" ]; then
+            if [ "${{ needs.android-build-and-emulator.result }}" != "success" ]; then
+              echo "::error::Android build and emulator E2E job failed."
+              exit 1
+            fi
           fi
 
           echo "All required BullBridge CI quality gates passed."

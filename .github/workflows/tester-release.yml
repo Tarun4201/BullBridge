@@ -1,0 +1,50 @@
+name: Tester Engine Release Packager
+
+on:
+  push:
+    tags:
+      - "engine-v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-engine:
+    name: Build Engine Artifacts & Checksums
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify engine/ exists
+        id: check_engine
+        run: |
+          if [ ! -f "engine/pyproject.toml" ]; then
+            echo "::error::engine/pyproject.toml does not exist yet (tracked in E0-01 #114)."
+            exit 1
+          fi
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests and build wheel/sdist
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+          python -m pip install -e "./engine[dev]"
+          cd engine && pytest
+          python -m build --outdir ../release-dist
+          cd ../release-dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload release distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bullbridge-engine-dist
+          path: release-dist/
+          retention-days: 30

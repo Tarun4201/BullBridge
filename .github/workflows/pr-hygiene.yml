@@ -1,0 +1,37 @@
+name: PR Hygiene & Issue Link Check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-hygiene-check:
+    name: PR Hygiene Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate PR issue link and checklist
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          IS_DEPENDABOT: ${{ github.actor == 'dependabot[bot]' }}
+        run: |
+          set -euo pipefail
+          if [ "$IS_DEPENDABOT" = "true" ]; then
+            echo "Dependabot PR — skipping manual issue-link check."
+            exit 0
+          fi
+
+          if ! echo "$PR_BODY" | grep -qiE '(closes|fixes|resolves|refs?|related to)[[:space:]]+#[0-9]+'; then
+            echo "::warning::PR description does not appear to link an issue (e.g. 'Closes #123'). Please link the scoped issue from CONTRIBUTING.md."
+          else
+            echo "Issue reference found in PR body."
+          fi
+
+          if echo "$PR_BODY" | grep -q 'Closes #<!-- issue number -->'; then
+            echo "::warning::Unfilled PR template placeholder 'Closes #<!-- issue number -->' detected."
+          fi

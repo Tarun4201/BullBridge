@@ -1,0 +1,59 @@
+name: Docs Link & Hygiene Check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.md"
+      - ".github/workflows/docs-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**/*.md"
+      - ".github/workflows/docs-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  markdown-links:
+    name: Markdown Relative Link Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Validate relative file links in tracked Markdown files
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys
+
+          md_files = subprocess.check_output(["git", "ls-files", "*.md"], text=True).splitlines()
+          link_re = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+          errors = []
+
+          for rel_md in md_files:
+              md_path = pathlib.Path(rel_md)
+              base_dir = md_path.parent
+              for idx, line in enumerate(md_path.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
+                  for raw_target in link_re.findall(line):
+                      target = raw_target.strip().split()[0]
+                      if target.startswith(("http://", "https://", "mailto:", "#")):
+                          continue
+                      file_part = target.split("#", 1)[0]
+                      if not file_part:
+                          continue
+                      resolved = (base_dir / file_part).resolve()
+                      if not resolved.exists():
+                          errors.append(f"{rel_md}:{idx} -> broken relative link '{raw_target}'")
+
+          if errors:
+              print("::error::Broken relative Markdown links detected:")
+              for err in errors:
+                  print(" ", err)
+              sys.exit(1)
+
+          print(f"Verified relative links across {len(md_files)} tracked Markdown files.")
+          PY

@@ -1,0 +1,44 @@
+name: Nightly Upstream Market Schema Probe
+
+on:
+  schedule:
+    - cron: "0 4 * * 1" # Weekly on Monday at 04:00 UTC (non-blocking)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upstream-schema-probe:
+    name: Probe Public Upstream Response Shapes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Polite single-symbol Yahoo Finance chart schema probe
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          url = "https://query1.finance.yahoo.com/v8/finance/chart/RELIANCE.NS?range=5d&interval=1d"
+          req = urllib.request.Request(url, headers={"User-Agent": "BullBridge-CI-Probe/1.0"})
+          summary = []
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  payload = json.loads(resp.read().decode("utf-8"))
+              result = payload["chart"]["result"][0]
+              meta = result["meta"]
+              quote = result["indicators"]["quote"][0]
+              assert "regularMarketPrice" in meta
+              assert len(result.get("timestamp", [])) > 0
+              assert len(quote.get("close", [])) > 0
+              summary.append(f"- Yahoo chart schema (`RELIANCE.NS`): OK (bars={len(result['timestamp'])}, price={meta['regularMarketPrice']})")
+          except Exception as exc:
+              summary.append(f"- Yahoo chart schema (`RELIANCE.NS`): WARN ({exc})")
+
+          step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if step_summary:
+              with open(step_summary, "a", encoding="utf-8") as fh:
+                  fh.write("## Upstream Schema Probe\n" + "\n".join(summary) + "\n")
+          print("\n".join(summary))
+          PY

@@ -49,3 +49,20 @@ e2e-artifacts/
 # generated native folders
 /ios
 /android
+
+# local Python analytics engine (E0-E7)
+engine/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+engine/data_cache/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+release-dist/

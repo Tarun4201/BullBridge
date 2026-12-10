@@ -113,11 +113,26 @@ Every change to `main` must go through a Pull Request. Direct pushes, force push
 4. Open a PR against `Tarun4201/BullBridge:main`, fill out the Pull Request template completely, include `Closes #<issue-number>`, and attach **before/after screenshots** for UI changes.
 
 ### What Happens When You Open a PR
-GitHub Actions automatically runs **BullBridge CI** (`.github/workflows/ci.yml`) and **Repository Safety & Hygiene** (`.github/workflows/repo-safety.yml`) — no repository secrets are required, so PRs from forks run the full pipeline:
-1. **`quality-checks`**: `npm ci`, `expo install --check`, `expo-doctor`, `npm run typecheck`, `npm run lint`.
-2. **`unit-integration-tests`**: Jest + `jest-expo` + React Native Testing Library tests with coverage thresholds (`coverage/` uploaded as `test-coverage-report`).
-3. **`android-build-and-emulator`**: `expo prebuild --platform android`, `./gradlew assembleDebug`, Android emulator boot, APK installation, `.maestro/smoke-flow.yaml` runtime smoke tests, and `adb logcat` crash detection (`android-e2e-artifacts` uploaded for debugging).
-4. **`required-gate` (`BullBridge CI / required-gate`)**: Fails if any required job fails, is cancelled, or is skipped.
+GitHub Actions automatically runs the BullBridge CI/CD workflows—no repository secrets are required, so PRs from forks run the full pipeline:
+
+1. **`BullBridge CI` (`.github/workflows/ci.yml`)**
+   - **`detect-changes`**: Inspects changed files on PRs. Docs-only (`*.md`) or `engine/`-only PRs skip the ~16-minute Android emulator job (`skipped` is permitted by `required-gate` only when intentionally filtered), whereas **every `push` to `main`** and every PR touching app/native/E2E files runs the full suite.
+   - **`quality-checks`**: `npm ci`, `npx expo install --check`, `npx --yes expo-doctor`, `npm run typecheck`, `npm run lint` (`0` TypeScript/ESLint errors required).
+   - **`unit-integration-tests`**: Jest + `jest-expo` + React Native Testing Library (`npm run test:coverage -- --runInBand`), enforcing [jest.config.js](./jest.config.js) thresholds (`70%` global lines/functions/statements, `55%` branches; `80%`/`65%` in `services/` & `stores/`; `85%`/`70%` in `utils/`), uploading `test-coverage-report`.
+   - **`android-build-and-emulator`**: `expo prebuild --platform android`, `./gradlew assembleDebug`, Android API 34 emulator boot, APK installation, `.maestro/smoke-flow.yaml` runtime smoke tests under `EXPO_PUBLIC_E2E_MODE=1`, and `adb logcat` crash scan (fails on any `FATAL EXCEPTION` or `AndroidRuntime: FATAL`), uploading `android-e2e-artifacts`.
+   - **`required-gate` (`BullBridge CI / required-gate`)**: Ruleset-required aggregator; fails if any required job fails, is cancelled, or is skipped unexpectedly.
+2. **`Repository Safety & Hygiene` (`.github/workflows/repo-safety.yml`)**
+   - **`Secret & Sensitive File Guard`** *(Ruleset-required)*: Blocks committed `.env` (except `.env.example`), keystores, APKs/AABs, Firebase configs, SQLite `.db`/`.sqlite*` files, private keys, leaked token patterns (`ghp_`, `ExponentPushToken[...]`), hardcoded machine paths (`/Users/...`, `C:\Users\...`), and newly added `"BUY"`/`"SELL"` recommendation literals in non-test source files.
+   - **`Dependency Security Review`**: Fails PRs introducing dependencies with severity `high` or above.
+3. **`BullBridge Engine CI` (`.github/workflows/engine-ci.yml`)** *(for `engine/**` & `scripts/install-engine.*`)*
+   - Runs Python `3.10` & `3.12` `ruff check`, `ruff format --check`, `mypy` (when configured), `pytest` (offline with sockets disabled when `pytest-socket` is installed), and installer syntax checks.
+4. **`Docs Link & Hygiene Check` (`.github/workflows/docs-check.yml`)**, **`PR Hygiene Check` (`.github/workflows/pr-hygiene.yml`)**, and **`PR Auto-Labeler` (`.github/workflows/pr-labeler.yml`)**
+   - Validates relative links across tracked Markdown files, checks for `Closes #<issue>` in PR descriptions, and auto-applies `area:*` labels from changed file paths.
+
+### Rules for Contributors & Autonomous Agents
+- **Only pick `status:ready` issues**: Never start a `status:blocked` issue until all listed `Blocked by #N` issues are closed (closing an issue automatically triggers `.github/workflows/issue-unblocker.yml` to promote newly unblocked issues).
+- **Zero live network calls in tests/E2E**: App UI tests and Maestro E2E runs must work deterministically via `EXPO_PUBLIC_E2E_MODE=1` (`services/e2eFixtures.ts`), and Python `engine/` tests must mock external Yahoo/NSE HTTP calls with saved fixtures.
+- **Stay within `Owned Files`**: Do not modify files outside your linked issue's `Owned Files (Collision Avoidance)` section.
 
 ### Debugging CI Failures
 - **Test / Coverage failures**: Run `npm run test:coverage` locally or download the `test-coverage-report` artifact from the GitHub Actions run summary.

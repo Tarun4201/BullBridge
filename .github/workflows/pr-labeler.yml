@@ -1,0 +1,62 @@
+name: PR Auto-Labeler
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  auto-label:
+    name: Auto-Label PR by Changed Files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Apply area labels from PR file paths (API-only, no code checkout)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          repo = os.environ["REPO"]
+          pr = os.environ["PR_NUMBER"]
+
+          files_raw = subprocess.check_output(
+              ["gh", "api", "--paginate", f"repos/{repo}/pulls/{pr}/files", "--jq", ".[].filename"],
+              text=True,
+          )
+          files = [f.strip() for f in files_raw.splitlines() if f.strip()]
+
+          existing_raw = subprocess.check_output(
+              ["gh", "api", f"repos/{repo}/labels?per_page=100", "--jq", ".[].name"],
+              text=True,
+          )
+          repo_labels = set(existing_raw.splitlines())
+
+          rules = [
+              ("area:frontend", lambda f: f.startswith(("app/", "hooks/", "services/", "stores/", "types/", "utils/", "constants/", "theme/"))),
+              ("area:ui", lambda f: f.startswith(("components/", "theme/", "app/(tabs)/", "app/stock/", "app/sectors/", "app/swing/", "app/alerts/", "app/smart-money/"))),
+              ("area:engine", lambda f: f.startswith(("engine/", "scripts/install-engine."))),
+              ("area:mcp", lambda f: "mcp" in f.lower()),
+              ("area:alerts", lambda f: "alert" in f.lower() or "push" in f.lower()),
+              ("area:docs", lambda f: f.endswith(".md") or f.startswith("docs/")),
+              ("area:ci", lambda f: f.startswith((".github/", ".maestro/", "scripts/ci-"))),
+          ]
+
+          to_add = [label for label, pred in rules if label in repo_labels and any(pred(f) for f in files)]
+          if not to_add:
+              print("No matching area labels to apply.")
+          else:
+              subprocess.run(
+                  ["gh", "api", "-X", "POST", f"repos/{repo}/issues/{pr}/labels", "--input", "-"],
+                  input=json.dumps({"labels": to_add}),
+                  text=True,
+                  check=True,
+              )
+              print("Applied labels:", to_add)
+          PY
