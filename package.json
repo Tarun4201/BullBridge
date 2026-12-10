@@ -24,6 +24,7 @@
     "expo-font": "~55.0.4",
     "expo-linear-gradient": "~55.0.18",
     "expo-linking": "~55.0.17",
+    "expo-local-authentication": "~55.0.18",
     "expo-router": "~55.0.18",
     "expo-splash-screen": "~55.0.25",
     "expo-status-bar": "~55.0.6",

@@ -3,10 +3,10 @@
  * User profile, settings, experience level selector, sector interests
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View, Text, TouchableOpacity, StyleSheet, ScrollView,
-  Modal, FlatList, Pressable, TextInput, Alert,
+  Modal, FlatList, Pressable, TextInput, Alert, Switch,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +18,9 @@ import { Typography, Spacing, BorderRadius } from '../../constants/theme';
 import { useAuthStore } from '../../stores/authStore';
 import { ExperienceLevel } from '../../types';
 import { PermissionHandler } from '../../utils/permissionHandler';
+import {
+  authenticateForAppLock, BiometricAvailability, checkBiometricAvailability,
+} from '../../utils/biometricAuth';
 
 interface MenuItem {
   icon: string;
@@ -45,18 +48,11 @@ export default function ProfileScreen() {
   const [showLevelModal, setShowLevelModal] = useState(false);
   const [showSectorModal, setShowSectorModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
 
   const handleLogout = () => {
     logout();
     router.replace('/(auth)/login');
-  };
-
-  const showSecurityAlert = () => {
-    Alert.alert(
-      'Security Information',
-      'This app is for educational purposes only. Market data and AI predictions are not financial advice.',
-      [{ text: 'I Understand' }]
-    );
   };
 
   const menuSections: { title: string; items: MenuItem[] }[] = [
@@ -92,7 +88,7 @@ export default function ProfileScreen() {
     {
       title: 'Support & Legal',
       items: [
-        { icon: 'shield-checkmark-outline', label: 'Security', color: theme.primary, onPress: showSecurityAlert },
+        { icon: 'shield-checkmark-outline', label: 'Security', color: theme.primary, onPress: () => setShowSecurityModal(true) },
         { icon: 'document-text-outline', label: 'Privacy Policy', color: theme.textSecondary, onPress: () => router.push('/legal/privacy') },
         { icon: 'information-circle-outline', label: 'Terms of Service', color: theme.textSecondary, onPress: () => router.push('/legal/terms') },
         { icon: 'shield-outline', label: 'SEBI Disclaimer', color: theme.warning, onPress: () => router.push('/legal/disclaimer') },
@@ -246,6 +242,10 @@ export default function ProfileScreen() {
           </View>
         </Pressable>
       </Modal>
+      <SecuritySettingsModal
+        visible={showSecurityModal}
+        onClose={() => setShowSecurityModal(false)}
+      />
       {/* Profile Edit Modal */}
       <ProfileEditModal 
         visible={showEditModal} 
@@ -253,6 +253,101 @@ export default function ProfileScreen() {
       />
     </ScrollView>
     </View>
+  );
+}
+
+function SecuritySettingsModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { theme } = useTheme();
+  const styles = getStyles(theme);
+  const enabled = useAuthStore((state) => state.isBiometricLockEnabled);
+  const setEnabled = useAuthStore((state) => state.setBiometricLockEnabled);
+  const [availability, setAvailability] = useState<BiometricAvailability | null>(null);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    const request = ++requestRef.current;
+    if (visible) {
+      setAvailability(null);
+      setHasError(false);
+      setIsAuthenticating(false);
+      pendingRef.current = false;
+      checkBiometricAvailability().then((result) => {
+        if (request === requestRef.current) setAvailability(result);
+      });
+    }
+    return () => { requestRef.current += 1; };
+  }, [visible]);
+
+  const handleToggle = async (nextEnabled: boolean) => {
+    if (pendingRef.current) return;
+    setHasError(false);
+    if (!nextEnabled) {
+      setEnabled(false);
+      return;
+    }
+    if (!availability?.available) return;
+
+    pendingRef.current = true;
+    const request = requestRef.current;
+    setIsAuthenticating(true);
+    // Confirm authentication before persisting opt-in to avoid accidental lockout.
+    const success = await authenticateForAppLock('Enable BullBridge app lock');
+    if (request !== requestRef.current) return;
+
+    pendingRef.current = false;
+    setIsAuthenticating(false);
+    if (success) setEnabled(true);
+    else setHasError(true);
+  };
+
+  const close = () => {
+    if (!pendingRef.current) onClose();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Security</Text>
+          <View style={styles.securityToggle}>
+            <Text style={styles.menuItemLabel}>Biometric app lock</Text>
+            <Switch
+              accessibilityLabel="Biometric app lock"
+              value={enabled}
+              onValueChange={handleToggle}
+              disabled={isAuthenticating || (!enabled && !availability?.available)}
+              trackColor={{ false: theme.backgroundTertiary, true: theme.primary }}
+            />
+          </View>
+          <Text style={styles.securityDescription}>
+            Require authentication when reopening BullBridge or returning from the background.
+            Your device PIN, pattern or password is available as a fallback.
+          </Text>
+          <Text style={styles.securityDescription}>
+            {availability === null
+              ? 'Checking biometric availability…'
+              : availability.available
+                ? 'Biometrics are available on this device.'
+                : availability.reason}
+          </Text>
+          {isAuthenticating && <Text style={styles.securityDescription}>Confirm authentication to enable app lock…</Text>}
+          {hasError && (
+            <Text style={[styles.securityDescription, { color: theme.bearish }]} accessibilityRole="alert">
+              Authentication was not completed. App lock is still off.
+            </Text>
+          )}
+          <Text style={styles.securityDescription}>
+            This app is for educational purposes only. Market data and AI predictions are not financial advice.
+          </Text>
+          <TouchableOpacity style={styles.modalCloseBtn} onPress={close} disabled={isAuthenticating}>
+            <Text style={styles.modalCloseBtnText}>Done</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -392,6 +487,9 @@ function getStyles(theme: ThemeColors) {
     appInfo: { alignItems: 'center', paddingBottom: Spacing.lg, gap: 4 },
     appInfoText: { fontSize: 10, color: theme.textMuted },
     
+    securityToggle: { flexDirection: 'row', alignItems: 'center', marginBottom: Spacing.md },
+    securityDescription: { color: theme.textSecondary, fontSize: Typography.base, lineHeight: 20, marginBottom: Spacing.md },
+
     // Modal
     modalOverlay: {
       flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
