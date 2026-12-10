@@ -11,3 +11,9 @@
 /services/reasoningService.ts @Tarun4201
 /components/ui/DisclaimerModal.tsx @Tarun4201
 /app/legal/ @Tarun4201
+
+# Local analytics engine security, MCP safety & alert compliance (E0-E7)
+/engine/src/bullbridge_engine/auth/ @Tarun4201
+/engine/src/bullbridge_engine/mcp/safety.py @Tarun4201
+/engine/src/bullbridge_engine/alerts/formatter.py @Tarun4201
+/engine/docs/THREAT_MODEL.md @Tarun4201

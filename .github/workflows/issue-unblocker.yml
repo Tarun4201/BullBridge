@@ -1,0 +1,86 @@
+name: Issue Dependency Unblocker
+
+on:
+  issues:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  unblock-ready-issues:
+    name: Promote Unblocked Issues to status:ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check blocked issues whose blockers are all closed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CLOSED_ISSUE: ${{ github.event.issue.number || '' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+
+          repo = os.environ["REPO"]
+          closed_num = os.environ.get("CLOSED_ISSUE", "").strip()
+
+          def gh_api(path, method="GET", payload=None):
+              cmd = ["gh", "api", path]
+              if method != "GET":
+                  cmd.extend(["-X", method])
+              if payload is not None:
+                  cmd.extend(["--input", "-"])
+              out = subprocess.check_output(
+                  cmd,
+                  input=json.dumps(payload) if payload is not None else None,
+                  text=True,
+              )
+              return json.loads(out) if out.strip() else {}
+
+          blocked = []
+          page = 1
+          while True:
+              batch = gh_api(f"repos/{repo}/issues?state=open&labels=status:blocked&per_page=100&page={page}")
+              if not batch:
+                  break
+              blocked.extend([i for i in batch if "pull_request" not in i])
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          state_cache = {}
+          def is_closed(num_str):
+              if num_str not in state_cache:
+                  data = gh_api(f"repos/{repo}/issues/{num_str}")
+                  state_cache[num_str] = data.get("state") == "closed"
+              return state_cache[num_str]
+
+          blocker_re = re.compile(r"Blocked by #(\d+)")
+          promoted = []
+
+          for iss in blocked:
+              body = iss.get("body") or ""
+              blockers = blocker_re.findall(body)
+              if not blockers:
+                  continue
+              if closed_num and closed_num not in blockers:
+                  continue
+              if all(is_closed(b) for b in blockers):
+                  num = iss["number"]
+                  try:
+                      gh_api(f"repos/{repo}/issues/{num}/labels/status%3Ablocked", method="DELETE")
+                  except subprocess.CalledProcessError:
+                      pass
+                  gh_api(f"repos/{repo}/issues/{num}/labels", method="POST", payload={"labels": ["status:ready"]})
+                  blocker_refs = ", ".join(f"#{b}" for b in blockers)
+                  gh_api(
+                      f"repos/{repo}/issues/{num}/comments",
+                      method="POST",
+                      payload={"body": f"All listed blockers ({blocker_refs}) are now closed. Promoted from `status:blocked` to `status:ready`."},
+                  )
+                  promoted.append(num)
+
+          print("Promoted issues to status:ready:", promoted)
+          PY

@@ -1,0 +1,147 @@
+name: BullBridge Engine CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "engine/**"
+      - "scripts/install-engine.*"
+      - ".github/workflows/engine-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "engine/**"
+      - "scripts/install-engine.*"
+      - ".github/workflows/engine-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bullbridge-engine-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  engine-checks:
+    name: engine-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check if engine/ exists yet
+        id: check_dir
+        run: |
+          if [ -f "engine/pyproject.toml" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "engine/pyproject.toml not present yet (tracked in E0-01 #114). Skipping Python checks."
+          fi
+
+      - name: Set up Python ${{ matrix.python-version }}
+        if: steps.check_dir.outputs.exists == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+          cache-dependency-path: "engine/pyproject.toml"
+
+      - name: Install engine with dev dependencies
+        if: steps.check_dir.outputs.exists == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "./engine[dev]"
+
+      - name: Run Ruff lint and format checks
+        if: steps.check_dir.outputs.exists == 'true'
+        run: |
+          cd engine
+          ruff check .
+          ruff format --check .
+
+      - name: Run optional static typecheck (mypy)
+        if: steps.check_dir.outputs.exists == 'true'
+        run: |
+          cd engine
+          if python -c "import mypy" 2>/dev/null; then
+            mypy src
+          else
+            echo "mypy not configured in dev extras yet; skipping."
+          fi
+
+      - name: Run pytest test suite (offline)
+        if: steps.check_dir.outputs.exists == 'true'
+        run: |
+          cd engine
+          if python -c "import pytest_socket" 2>/dev/null; then
+            pytest --disable-socket --allow-unix-socket
+          else
+            pytest
+          fi
+
+  installer-smoke:
+    name: installer-smoke
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Verify macOS/Linux installer script (if present)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          if [ -f "scripts/install-engine.sh" ]; then
+            bash -n scripts/install-engine.sh
+            if command -v shellcheck >/dev/null 2>&1; then
+              shellcheck scripts/install-engine.sh
+            fi
+          else
+            echo "scripts/install-engine.sh not present yet (tracked in E7-01a #196)."
+          fi
+
+      - name: Verify Windows PowerShell installer script (if present)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path "scripts/install-engine.ps1") {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path "scripts/install-engine.ps1"), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              exit 1
+            }
+            Write-Host "PowerShell syntax check passed."
+          } else {
+            Write-Host "scripts/install-engine.ps1 not present yet (tracked in E7-01b #197)."
+          }
+
+  engine-gate:
+    name: engine-gate
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - engine-checks
+      - installer-smoke
+    steps:
+      - name: Evaluate engine CI jobs
+        run: |
+          echo "engine-checks: ${{ needs.engine-checks.result }}"
+          echo "installer-smoke: ${{ needs.installer-smoke.result }}"
+          if [ "${{ needs.engine-checks.result }}" != "success" ] || [ "${{ needs.installer-smoke.result }}" != "success" ]; then
+            echo "::error::One or more engine CI jobs failed."
+            exit 1
+          fi
+          echo "Engine CI checks passed."

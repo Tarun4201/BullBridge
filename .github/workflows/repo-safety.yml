@@ -16,26 +16,76 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Check for forbidden sensitive files
         run: |
           set -euo pipefail
-          FORBIDDEN=$(git ls-files | grep -P '(^|/)\.env($|\.(?!example$))|\.(jks|keystore|p12|key|pem|mobileprovision|apk|aab)$|(^|/)(google-services\.json|GoogleService-Info\.plist)$' || true)
+          FORBIDDEN=$(git ls-files | grep -P '(^|/)\.env($|\.(?!example$))|\.(jks|keystore|p12|key|pem|mobileprovision|apk|aab|db|sqlite|sqlite3)$|(^|/)(google-services\.json|GoogleService-Info\.plist|engine/\.venv/)' || true)
           if [ -n "$FORBIDDEN" ]; then
-            echo "::error::Forbidden sensitive or build artifact files tracked in git:"
+            echo "::error::Forbidden sensitive, database, or build artifact files tracked in git:"
             echo "$FORBIDDEN"
             exit 1
           fi
           echo "No forbidden sensitive files found."
 
-      - name: Scan for embedded private keys
+      - name: Scan for embedded private keys and leaked tokens
         run: |
           set -euo pipefail
           if git grep -nE 'BEGIN (RSA|EC|OPENSSH|DSA|PGP) PRIVATE KEY' -- ':!.github/workflows/repo-safety.yml'; then
             echo "::error::Private key material detected in tracked files!"
             exit 1
           fi
-          echo "No private key blocks detected."
+
+          if git grep -nE '(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|ExponentPushToken\[[A-Za-z0-9_-]{10,}\]|AIza[0-9A-Za-z_-]{35})' -- ':!.github/workflows/repo-safety.yml' ':!package-lock.json'; then
+            echo "::error::Potential secret or push/API token detected in tracked files!"
+            exit 1
+          fi
+          echo "No private keys or token patterns detected."
+
+      - name: Check for hardcoded local machine paths in source code
+        run: |
+          set -euo pipefail
+          SRC_DIRS="app components constants hooks scripts services stores theme types utils"
+          if [ -d engine ]; then
+            SRC_DIRS="$SRC_DIRS engine"
+          fi
+          if git grep -nE '(/Users/[A-Za-z0-9._-]+/|C:\\Users\\[A-Za-z0-9._-]+\\)' -- $SRC_DIRS; then
+            echo "::error::Hardcoded developer filesystem path detected in source code!"
+            exit 1
+          fi
+          echo "No hardcoded machine paths found."
+
+      - name: Check added code lines for SEBI BUY/SELL compliance
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_REF="origin/${{ github.base_ref }}"
+            DIFF_CMD=(git diff -U0 "${BASE_REF}...HEAD" -- app components constants hooks scripts services stores theme types utils)
+          else
+            if ! git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+              echo "Initial commit; skipping incremental SEBI diff check."
+              exit 0
+            fi
+            DIFF_CMD=(git diff -U0 HEAD~1..HEAD -- app components constants hooks scripts services stores theme types utils)
+          fi
+
+          if [ -d engine/src ]; then
+            DIFF_CMD+=(engine/src)
+          fi
+
+          ADDED_HITS=$("${DIFF_CMD[@]}" \
+            | grep -E '^\+[^+]' \
+            | grep -vE 'sebi-guard:allow' \
+            | grep -nE "(['\"\`])(STRONG_)?(BUY|SELL)(['\"\`])" || true)
+
+          if [ -n "$ADDED_HITS" ]; then
+            echo "::error::Prohibited BUY/SELL recommendation literal added in source code! Use BULLISH/BEARISH/NEUTRAL instead (or add 'sebi-guard:allow' only for explicit rejection tests):"
+            echo "$ADDED_HITS"
+            exit 1
+          fi
+          echo "SEBI educational compliance diff check passed."
 
   dependency-review:
     name: Dependency Security Review

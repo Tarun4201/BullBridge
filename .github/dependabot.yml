@@ -31,3 +31,16 @@ updates:
       - "area:cli"
     commit-message:
       prefix: "chore(ci)"
+
+  # Enable once [E0-01] (#114) creates engine/pyproject.toml:
+  # - package-ecosystem: "pip"
+  #   directory: "/engine"
+  #   schedule:
+  #     interval: "weekly"
+  #     day: "monday"
+  #   open-pull-requests-limit: 5
+  #   labels:
+  #     - "type:chore"
+  #     - "area:engine"
+  #   commit-message:
+  #     prefix: "chore(engine-deps)"
