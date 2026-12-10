@@ -22,6 +22,7 @@ import { TradingViewWidget } from '../../components/charts/TradingViewWidget';
 import { SimpleLineChart } from '../../components/charts/SimpleLineChart';
 import { useReasoning } from '../../hooks/useReasoning';
 import { ReasoningPanel } from '../../components/reasoning/ReasoningPanel';
+import { TechnicalIndicatorsPanel } from '../../components/stock/TechnicalIndicatorsPanel';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { getStockInsights } from '../../utils/stockInsights';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -213,6 +214,8 @@ export default function StockDetailScreen() {
             )}
           </View>
         </View>
+
+        <TechnicalIndicatorsPanel candles={currentCandleData} />
 
         {/* About Company & History */}
         {!isIndex && (currentStock.about || insights?.about) && (
