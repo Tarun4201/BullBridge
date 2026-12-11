@@ -6,6 +6,8 @@ mkdir -p e2e-artifacts
 adb wait-for-device
 adb shell settings put secure autofill_service null || true
 adb shell wm dismiss-keyguard || true
+# Keep system "isn't responding" dialogs from a starved emulator off the app under test
+adb shell settings put global hide_error_dialogs 1 || true
 adb reverse tcp:8081 tcp:8081
 
 # Start Metro bundler in E2E mode (deterministic fixtures)
@@ -38,8 +40,9 @@ if [ "$READY" != "1" ]; then
   exit 1
 fi
 
-# Warm up initial Android bundle so cold compilation does not delay first screen render
-curl -sf --max-time 90 "http://127.0.0.1:8081/node_modules/expo-router/entry.bundle?platform=android&dev=true&lazy=true&minify=false&app=com.anonymous.BullBridge&modulesOnly=false&runModule=true" -o /dev/null || true
+# Warm up the exact bundle the app requests, so cold compilation does not delay first screen render.
+# Expo adds Hermes transform options to this virtual entry; a request for another entry or variant is transformed separately.
+curl -sf --max-time 180 "http://127.0.0.1:8081/.expo/.virtual-metro-entry.bundle?platform=android&dev=true&lazy=true&minify=false&app=com.anonymous.BullBridge&modulesOnly=false&runModule=true&excludeSource=true&sourcePaths=url-server" -o /dev/null || true
 
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
