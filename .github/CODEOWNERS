@@ -1,13 +1,15 @@
-# Default code owner for all files
-* @Tarun4201
+
+# Default code owners for all files
+* @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
 
 # Critical security, auth, compliance, and build configs
-/SECURITY.md @Tarun4201
-/LICENSE @Tarun4201
-/.github/ @Tarun4201
-/app.json @Tarun4201
-/stores/authStore.ts @Tarun4201
-/services/apiHealth.ts @Tarun4201
-/services/reasoningService.ts @Tarun4201
-/components/ui/DisclaimerModal.tsx @Tarun4201
-/app/legal/ @Tarun4201
+/SECURITY.md @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/LICENSE @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/.github/ @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/app.json @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/stores/authStore.ts @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/services/apiHealth.ts @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/services/reasoningService.ts @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/components/ui/DisclaimerModal.tsx @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+/app/legal/ @Tarun4201 @Hiteshsai007 @charangowdamd-cmd @harshab054
+
