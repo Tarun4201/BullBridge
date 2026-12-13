@@ -1,1 +1,4 @@
-export PATH="/Users/tarun.n/HACATHON APP/.local/node/bin:$PATH" && npx expo start
+#!/usr/bin/env sh
+set -eu
+
+exec npm start -- "$@"

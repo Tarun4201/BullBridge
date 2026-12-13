@@ -22,7 +22,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.anonymous.BullBridge"
+      "package": "com.bullbridge.app",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png",
