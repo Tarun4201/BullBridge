@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, StyleSheet } from 'react-native';
 import { DisclaimerModal } from '../components/ui/DisclaimerModal';
+import { BiometricLockGate } from '../components/security/BiometricLockGate';
 import { useAuthStore } from '../stores/authStore';
 import * as SplashScreen from 'expo-splash-screen';
 import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
@@ -15,7 +16,7 @@ import { ThemeProvider, useTheme } from '../theme/ThemeProvider';
 // Prevent auto hide while app loads
 SplashScreen.preventAutoHideAsync();
 
-function RootLayoutNav() {
+function RootLayoutNav({ isAppLocked }: { isAppLocked: boolean }) {
   const { theme, isDark } = useTheme();
   const { hasAcknowledgedDisclaimer, isAuthenticated } = useAuthStore();
   const [showDisclaimer, setShowDisclaimer] = useState(false);
@@ -53,7 +54,7 @@ function RootLayoutNav() {
           }}
         />
       </Stack>
-      {showDisclaimer && (
+      {!isAppLocked && showDisclaimer && (
         <DisclaimerModal
           visible={showDisclaimer}
           onAccept={() => {
@@ -69,7 +70,9 @@ function RootLayoutNav() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <RootLayoutNav />
+      <BiometricLockGate>
+        {(isAppLocked) => <RootLayoutNav isAppLocked={isAppLocked} />}
+      </BiometricLockGate>
     </ThemeProvider>
   );
 }

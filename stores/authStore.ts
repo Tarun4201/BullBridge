@@ -14,6 +14,7 @@ interface AuthState {
   isLoading: boolean;
   hasAcknowledgedDisclaimer: boolean;
   hasCompletedOnboarding: boolean;
+  isBiometricLockEnabled: boolean;
   registeredUsers: any[]; // Works as our local "server" database 
 
   // Actions
@@ -24,6 +25,7 @@ interface AuthState {
   acknowledgeDisclaimer: () => void;
   completeOnboarding: () => void;
   updateProfile: (updates: Partial<User>) => void;
+  setBiometricLockEnabled: (enabled: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -34,6 +36,8 @@ export const useAuthStore = create<AuthState>()(
       isLoading: false,
       hasAcknowledgedDisclaimer: false,
       hasCompletedOnboarding: false,
+      isBiometricLockEnabled: false,
+      setBiometricLockEnabled: (enabled) => set({ isBiometricLockEnabled: enabled }),
       registeredUsers: [],
 
       login: async (email: string, password: string) => {
@@ -189,6 +193,7 @@ export const useAuthStore = create<AuthState>()(
         isAuthenticated: state.isAuthenticated,
         hasAcknowledgedDisclaimer: state.hasAcknowledgedDisclaimer,
         hasCompletedOnboarding: state.hasCompletedOnboarding,
+        isBiometricLockEnabled: state.isBiometricLockEnabled,
         registeredUsers: state.registeredUsers // Crucial: saves the registered accounts persistently!
       }),
     }
