@@ -21,7 +21,7 @@ import { Stock } from '../../types';
 export default function SearchScreen() {
   const { theme } = useTheme();
   const styles = getStyles(theme);
-  const { searchQuery, setSearchQuery, searchResults, searchStocks, isLoadingSearch, recentSearches, addRecentSearch } = useStockStore();
+  const { searchQuery, setSearchQuery, searchResults, searchStocks, isLoadingSearch, recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } = useStockStore();
   const [trendingStocks, setTrendingStocks] = useState<Stock[]>([]);
 
   useEffect(() => {
@@ -125,19 +125,33 @@ export default function SearchScreen() {
           contentContainerStyle={styles.listContent}
           renderItem={({ item, index }: { item: any, index: number }) => {
             if (item.type === 'recent') {
+              if (recentSearches.length === 0) return null;
               return (
                 <Animated.View entering={FadeInDown.delay(index * 50)} style={styles.section} layout={Layout.springify()}>
-                  <Text style={styles.sectionTitle}>Recent Searches</Text>
+                  <View style={styles.recentHeaderRow}>
+                    <Text style={styles.sectionTitle}>Recent Searches</Text>
+                    <TouchableOpacity onPress={clearRecentSearches} accessibilityLabel="Clear all recent searches">
+                      <Text style={styles.clearText}>Clear</Text>
+                    </TouchableOpacity>
+                  </View>
                   <View style={styles.recentChips}>
                     {recentSearches.map((ticker) => (
-                      <TouchableOpacity
-                        key={ticker}
-                        style={styles.recentChip}
-                        onPress={() => handleStockPress(ticker)}
-                      >
-                        <Ionicons name="time-outline" size={14} color={theme.textMuted} />
-                        <Text style={styles.recentChipText}>{ticker.replace('.NS', '')}</Text>
-                      </TouchableOpacity>
+                      <View key={ticker} style={styles.recentChip}>
+                        <TouchableOpacity
+                          style={styles.recentChipLabel}
+                          onPress={() => handleStockPress(ticker)}
+                        >
+                          <Ionicons name="time-outline" size={14} color={theme.textMuted} />
+                          <Text style={styles.recentChipText}>{ticker.replace('.NS', '')}</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => removeRecentSearch(ticker)}
+                          hitSlop={8}
+                          accessibilityLabel={`Remove ${ticker.replace('.NS', '')} from recent searches`}
+                        >
+                          <Ionicons name="close" size={14} color={theme.textMuted} />
+                        </TouchableOpacity>
+                      </View>
                     ))}
                   </View>
                 </Animated.View>
@@ -177,12 +191,15 @@ const getStyles = (theme: ThemeColors) => StyleSheet.create({
   sectionTitle: { fontSize: Typography.md, fontWeight: Typography.bold, color: theme.textPrimary, marginBottom: Spacing.sm },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   recentChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  recentHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  clearText: { fontSize: Typography.sm, color: theme.textMuted, marginBottom: Spacing.sm },
   recentChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: theme.surface, paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm, borderRadius: BorderRadius.full,
     borderWidth: 1, borderColor: theme.border,
   },
+  recentChipLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   recentChipText: { fontSize: Typography.sm, color: theme.textSecondary },
   stockItem: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: Spacing.md,

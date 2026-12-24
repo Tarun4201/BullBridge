@@ -39,6 +39,8 @@ interface StockState {
   searchStocks: (query: string) => Promise<void>;
   setSearchQuery: (query: string) => void;
   addRecentSearch: (ticker: string) => void;
+  removeRecentSearch: (ticker: string) => void;
+  clearRecentSearches: () => void;
   loadStockDetail: (ticker: string) => Promise<void>;
   loadNews: () => Promise<void>;
 }
@@ -121,6 +123,14 @@ export const useStockStore = create<StockState>()(
           recentSearches: [ticker, ...state.recentSearches.filter(t => t !== ticker)].slice(0, 5),
         }));
       },
+
+      removeRecentSearch: (ticker) => {
+        set((state) => ({
+          recentSearches: state.recentSearches.filter(t => t !== ticker),
+        }));
+      },
+
+      clearRecentSearches: () => set({ recentSearches: [] }),
 
       loadStockDetail: async (ticker) => {
         set({ 

@@ -169,6 +169,25 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+  engine-tests:
+    name: engine-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: pip install pytest tzdata
+
+      - name: Run engine tests
+        run: python -m pytest engine/tests/ -v
+
   required-gate:
     name: required-gate
     runs-on: ubuntu-latest
@@ -177,16 +196,19 @@ jobs:
       - quality-checks
       - unit-integration-tests
       - android-build-and-emulator
+      - engine-tests
     steps:
       - name: Evaluate all required CI checks
         run: |
           echo "quality-checks: ${{ needs.quality-checks.result }}"
           echo "unit-integration-tests: ${{ needs.unit-integration-tests.result }}"
           echo "android-build-and-emulator: ${{ needs.android-build-and-emulator.result }}"
+          echo "engine-tests: ${{ needs.engine-tests.result }}"
 
           if [ "${{ needs.quality-checks.result }}" != "success" ] || \
              [ "${{ needs.unit-integration-tests.result }}" != "success" ] || \
-             [ "${{ needs.android-build-and-emulator.result }}" != "success" ]; then
+             [ "${{ needs.android-build-and-emulator.result }}" != "success" ] || \
+             [ "${{ needs.engine-tests.result }}" != "success" ]; then
             echo "::error::One or more required CI jobs did not succeed."
             exit 1
           fi
